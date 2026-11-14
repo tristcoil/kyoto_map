@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Kyoto — a model city</title>
+    <meta name="description" content="Kyoto as an architectural white model: explore temples, shrines, streets and districts by day and by night, ride its trains, and learn the Japanese behind every name." />
+    <meta name="theme-color" content="#efede8" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1b18'/%3E%3Cpath d='M16 7.2l7.6 4.3-7.6 4.3-7.6-4.3z' fill='%23fff'/%3E%3Cpath d='M8.4 11.5l7.6 4.3v8.9l-7.6-4.3z' fill='%23d9d4cb'/%3E%3Cpath d='M23.6 11.5L16 15.8v8.9l7.6-4.3z' fill='%23aaa298'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Shippori+Mincho+B1:wght@800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="labels"></div>
+
+    <!-- left: search, the four modes, and one panel at a time -->
+    <div id="side">
+      <header id="head" class="card">
+        <div id="search-wrap">
+          <button id="logo" aria-label="About this model" data-tip="About this model" data-key="?">
+            <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--logo-bg, #1d1b18)" /><path d="M16 7.2l7.6 4.3-7.6 4.3-7.6-4.3z" fill="#fff" /><path d="M8.4 11.5l7.6 4.3v8.9l-7.6-4.3z" fill="#d9d4cb" /><path d="M23.6 11.5L16 15.8v8.9l7.6-4.3z" fill="#aaa298" /></svg>
+          </button>
+          <input id="search" type="search" placeholder="Search Kyoto" autocomplete="off" spellcheck="false" aria-label="Search places" />
+          <kbd class="search-key" aria-hidden="true">/</kbd>
+        </div>
+        <nav id="modes" role="tablist" aria-label="Modes">
+          <button id="m-explore" role="tab" aria-selected="true">Explore</button>
+          <button id="m-songs" role="tab" aria-selected="false" data-tip="Street songs" data-key="M">Songs</button>
+          <button id="m-quiz" role="tab" aria-selected="false" data-tip="Find places on the map" data-key="Q">Quiz</button>
+          <button id="m-stamps" role="tab" aria-selected="false" data-tip="Stamp book" data-key="B">Stamps<em class="m-count" hidden>0</em></button>
+          <button id="m-kanji" role="tab" aria-selected="false" data-tip="Kanji you have found" data-key="K">Kanji</button>
+        </nav>
+        <ul id="search-results" role="listbox"></ul>
+      </header>
+
+      <section id="legend" class="card" aria-label="Places">
+        <button class="lg-head" aria-expanded="false"><span class="lg-title">Places</span><span class="lg-count"></span><span class="lg-chev" data-icon="chev"></span></button>
+        <div class="lg-chips" role="group" aria-label="Show categories"></div>
+        <div class="lg-body"><ul class="lg-list"></ul></div>
+      </section>
+      <aside id="panel" class="sheet card" aria-live="polite" hidden></aside>
+      <section id="song" class="sheet card" hidden aria-label="Street songs"></section>
+      <section id="book" class="sheet card" hidden aria-label="Stamp book"></section>
+      <section id="board" class="sheet card" hidden aria-label="Departure board"></section>
+      <section id="traincard" class="sheet card" hidden aria-label="Train"></section>
+      <section id="quiz" class="sheet card" hidden aria-label="Quiz"></section>
+      <section id="network" class="sheet card" hidden aria-label="Mobile network"></section>
+    </div>
+
+    <!-- top right: light and season, layers, photo, settings, help -->
+    <div id="topbar" class="card">
+      <button id="daynight" class="tb" role="switch" aria-checked="false" aria-label="Night mode" data-tip="Night mode" data-key="N"><span class="dn-sun" data-icon="sun"></span><span class="dn-moon" data-icon="moon"></span></button>
+      <button id="skytime" class="tb tb-text" aria-haspopup="true" aria-label="Time of day and season"><span class="st-label">Day</span><span class="st-chev" data-icon="chev"></span></button>
+      <i class="tb-sep" aria-hidden="true"></i>
+      <button id="layers-btn" class="tb" aria-haspopup="true" aria-label="Map layers" data-tip="Map layers" data-icon="layers"></button>
+      <button id="photo-btn" class="tb" aria-label="Photo mode" data-tip="Photo mode" data-key="P" data-icon="camera"></button>
+      <button id="settings-btn" class="tb" aria-haspopup="true" aria-label="Settings" data-tip="Settings" data-icon="sliders"></button>
+      <button id="about-btn" class="tb" aria-label="About this model" data-tip="About" data-key="?" data-icon="help"></button>
+    </div>
+    <div id="pop-light" class="popover card" hidden aria-label="Time of day and season"></div>
+    <div id="pop-layers" class="popover card" hidden aria-label="Map layers"></div>
+    <div id="pop-settings" class="popover card" hidden aria-label="Settings"></div>
+
+    <!-- bottom: the train clock; bottom right: the map controls -->
+    <div id="railbar" class="card" hidden></div>
+    <div id="mapctl">
+      <button id="compass" class="card" aria-label="Face north" data-tip="Face north">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path class="c-n" d="M20 7.5l4 12.5h-8z" /><path class="c-s" d="M20 32.5l-4-12.5h8z" /></svg>
+      </button>
+      <div class="ctl card">
+        <button id="zoom-in" aria-label="Zoom in" data-tip="Zoom in" data-key="+" data-icon="plus"></button>
+        <button id="zoom-out" aria-label="Zoom out" data-tip="Zoom out" data-key="−" data-icon="minus"></button>
+        <button id="home" aria-label="Whole model" data-tip="Whole model" data-key="H" data-icon="frame"></button>
+      </div>
+    </div>
+    <div id="attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Elevation © 国土地理院 · Buildings © <a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">PLATEAU</a> (MLIT) · Subway timetables © 京都市交通局 · Photos: Wikimedia Commons<span class="attr-cells"> · Cells © <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCelliD</a> CC BY-SA 4.0</span></div>
+
+    <!-- photo mode: the interface steps aside -->
+    <div id="photobar" class="card" hidden>
+      <button class="pb-lens" aria-pressed="true"><span data-icon="lens"></span>Miniature lens</button>
+      <button class="pb-labels" aria-pressed="false"><span data-icon="tag"></span>Names</button>
+      <i class="tb-sep" aria-hidden="true"></i>
+      <button class="pb-save primary"><span data-icon="download"></span>Save image</button>
+      <button class="pb-exit">Done</button>
+    </div>
+
+    <!-- reading: centred dialogs -->
+    <div id="scrim" hidden></div>
+    <section id="railinfo" class="dialog card" hidden aria-label="About the train times"></section>
+    <section id="about" class="dialog card" hidden aria-label="About"></section>
+
+    <div id="tooltip" role="tooltip" hidden></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="hint" class="card" hidden>
+      <span><b>Drag</b> to move</span>
+      <span><b>Right-drag</b> to turn</span>
+      <span><b>Scroll</b> to zoom</span>
+      <span><b>Click</b> a place to learn its name</span>
+      <button class="hint-x" aria-label="Dismiss" data-icon="close"></button>
+    </div>
+
+    <div id="loading">
+      <div class="ld-card">
+        <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1d1b18" /><path d="M16 7.2l7.6 4.3-7.6 4.3-7.6-4.3z" fill="#fff" /><path d="M8.4 11.5l7.6 4.3v8.9l-7.6-4.3z" fill="#d9d4cb" /><path d="M23.6 11.5L16 15.8v8.9l7.6-4.3z" fill="#aaa298" /></svg>
+        <div class="ld-title">Kyoto</div>
+        <div class="ld-sub">A model city for learning Japanese</div>
+        <div class="loading-bar"><div></div></div>
+        <div class="loading-msg">Cutting the boards…</div>
+      </div>
+      <p class="ld-tip"></p>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

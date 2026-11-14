@@ -1,0 +1,32 @@
+{
+  "name": "kyoto-model",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Kyoto as an architectural white model: a simplified, geodata-based 3D map of Kyoto with points of interest for Japanese learners (three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "data": "node scripts/build-data.mjs",
+    "shot": "node scripts/shot.mjs",
+    "data:fetch": "node scripts/fetch-data.mjs",
+    "data:pbf": "node scripts/pbf-extract.mjs && OSM_DIR=.cache/osm-pbf node scripts/build-data.mjs",
+    "data:timetables": "node scripts/fetch-timetables.mjs",
+    "data:rail": "node scripts/build-rail.mjs",
+    "check": "node scripts/ui-check.mjs shots",
+    "bench": "node scripts/bench.mjs",
+    "motion": "node scripts/motion.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@mapbox/vector-tile": "^2.0.5",
+    "pbf": "^4.0.2",
+    "playwright-core": "^1.65.0",
+    "pmtiles": "^4.5.0",
+    "pngjs": "^7.0.0",
+    "vite": "^8.3.8"
+  }
+}
