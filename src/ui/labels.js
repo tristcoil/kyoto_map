@@ -19,7 +19,6 @@ export class Labels {
     this.selected = null;
     this.hoverId = null;
     this.filter = null; // Set of visible categories, or null for all
-    this.quiz = false;
     this.onPick = () => {};
   }
 
@@ -73,13 +72,18 @@ export class Labels {
     }
   }
 
+  // after the ground changed shape (Terrain: Steps | Smooth): the same heights above it as when they were made
+  reground() {
+    for (const it of this.items) it.pos.y = this.terrain.surfaceY(it.pos.x, it.pos.z) + 4 + (it.p.lift || 0);
+    for (const it of this.streetItems) it.pos.y = this.terrain.surfaceY(it.pos.x, it.pos.z) + 2;
+  }
+
   // places first, so they win every overlap; fills `placed` with the screen boxes it used
   updatePlaces(placed) {
     const cam = this.view.camera;
     const W = window.innerWidth, H = window.innerHeight;
     const dist = this.view.distance();
     const rankMax = dist < 2200 ? 3 : dist < 6500 ? 2 : 1;
-    if (this.quiz !== this._quiz) { this._quiz = this.quiz; this.root.classList.toggle('quiz-on', !!this.quiz); }
     const order = this.items.slice().sort((a, b) => {
       const sa = a.p.id === this.selected ? -10 : a.p.id === this.hoverId ? -5 : a.p.rank;
       const sb = b.p.id === this.selected ? -10 : b.p.id === this.hoverId ? -5 : b.p.rank;
@@ -93,16 +97,13 @@ export class Labels {
         if (v.z < 1 && v.x > -1.1 && v.x < 1.1 && v.y > -1.1 && v.y < 1.2) {
           const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
           it.x = x; it.y = y;
-          if (this.quiz) mode = 'dot';
-          else {
-            // dot at the anchor, two lines of lettering to its right
-            const card = { x0: x - 8, x1: x + 14 + it.tw, y0: y - 12, y1: y + 26 };
-            const wants = p.id === this.selected || p.id === this.hoverId || (p.rank || 2) <= rankMax;
-            const dot = { x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5 };
-            if (wants && !overlaps(placed, card)) { mode = 'full'; placed.push(card); }
-            // otherwise a dot, unless it would sit on another place's name (as on a printed map, minor symbols give way)
-            else if (p.id === this.selected || p.id === this.hoverId || !overlaps(placed, dot)) { mode = 'dot'; placed.push(dot); }
-          }
+          // dot at the anchor, two lines of lettering to its right
+          const card = { x0: x - 8, x1: x + 14 + it.tw, y0: y - 12, y1: y + 26 };
+          const wants = p.id === this.selected || p.id === this.hoverId || (p.rank || 2) <= rankMax;
+          const dot = { x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5 };
+          if (wants && !overlaps(placed, card)) { mode = 'full'; placed.push(card); }
+          // otherwise a dot, unless it would sit on another place's name (as on a printed map, minor symbols give way)
+          else if (p.id === this.selected || p.id === this.hoverId || !overlaps(placed, dot)) { mode = 'dot'; placed.push(dot); }
         }
       }
       if (mode !== it.mode) {

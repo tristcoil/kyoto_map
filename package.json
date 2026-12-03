@@ -19,6 +19,7 @@
     "motion": "node scripts/motion.mjs"
   },
   "dependencies": {
+    "katex": "^0.16.22",
     "three": "^0.187.0"
   },
   "devDependencies": {

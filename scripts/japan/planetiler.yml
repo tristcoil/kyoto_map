@@ -1,0 +1,301 @@
+# OpenStreetMap -> z14 vector tiles with exactly what the Japan mode's tile builder reads (scripts/japan/build.mjs).
+# Run by scripts/japan/osm.mjs through the Planetiler Docker image. One zoom level (14), wide buffers so a
+# tile can be built alone: buildings near an edge arrive whole, land cover and roads extend past the edge.
+#
+# Data © OpenStreetMap contributors (ODbL 1.0).
+
+schema_name: Japan white model (z14)
+schema_description: Buildings, roads, rail, water, land cover and names for the Japan mode of the Kyoto model
+attribution: <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>
+args:
+  osm_path: /data/src/osm/japan-latest.osm.pbf
+  minzoom: 14
+  maxzoom: 14
+  render_maxzoom: 14
+  min_feature_size_at_max_zoom: 0.0625
+  simplify_tolerance_at_max_zoom: 0.0625
+sources:
+  osm:
+    type: osm
+    local_path: '${ args.osm_path }'
+
+layers:
+  - id: building
+    buffer: 24
+    features:
+      - source: osm
+        geometry: polygon
+        include_when:
+          building: __any__
+        exclude_when:
+          building: ['no', 'construction', 'proposed', 'demolished', 'destroyed', 'razed', 'abandoned']
+          location: ['underground']
+        attributes:
+          - key: building
+            tag_value: building
+          - key: height
+            tag_value: height
+          - key: levels
+            tag_value: building:levels
+          - key: min_height
+            tag_value: min_height
+          - key: amenity
+            tag_value: amenity
+          - key: religion
+            tag_value: religion
+          - key: historic
+            tag_value: historic
+          - key: tower
+            tag_value: tower:type
+          - key: name
+            tag_value: name
+
+  - id: landcover
+    buffer: 12
+    features:
+      - source: osm
+        geometry: polygon
+        include_when:
+          landuse: [forest, grass, meadow, recreation_ground, cemetery, farmland, orchard, vineyard, religious, village_green, allotments, residential, commercial, retail, industrial, railway, plant_nursery, military, education, greenhouse_horticulture, farmyard, quarry, construction, brownfield, landfill]
+          leisure: [park, garden, pitch, golf_course, playground, track, stadium, sports_centre, nature_reserve, common, schoolyard]
+          natural: [wood, scrub, grassland, heath, sand, beach, bare_rock, shingle, wetland, scree, glacier]
+          amenity: [place_of_worship, school, university, college, kindergarten, hospital, parking, grave_yard]
+          historic: [castle, palace]
+          tourism: [zoo, theme_park]
+          man_made: [bridge, pier]
+        attributes:
+          - key: landuse
+            tag_value: landuse
+          - key: leisure
+            tag_value: leisure
+          - key: natural
+            tag_value: natural
+          - key: amenity
+            tag_value: amenity
+          - key: historic
+            tag_value: historic
+          - key: tourism
+            tag_value: tourism
+          - key: man_made
+            tag_value: man_made
+          - key: religion
+            tag_value: religion
+          - key: parking
+            tag_value: parking
+          - key: building
+            tag_value: building
+          - key: name
+            tag_value: name
+
+  - id: road
+    buffer: 12
+    features:
+      - source: osm
+        geometry: line
+        include_when:
+          highway: __any__
+        exclude_when:
+          highway: [construction, proposed, platform, bus_stop, elevator, corridor, services, rest_area, raceway, escape, via_ferrata, abandoned, razed, disused]
+          footway: [sidewalk, crossing]
+          area: 'yes'
+        attributes:
+          - key: highway
+            tag_value: highway
+          - key: width
+            tag_value: width
+          - key: lanes
+            tag_value: lanes
+          - key: oneway
+            tag_value: oneway
+          - key: bridge
+            tag_value: bridge
+          - key: tunnel
+            tag_value: tunnel
+          - key: layer
+            tag_value: layer
+          - key: service
+            tag_value: service
+          - key: covered
+            tag_value: covered
+          - key: name
+            tag_value: name
+      - source: osm
+        geometry: polygon
+        include_when:
+          __all__:
+            highway: [pedestrian, footway, service, residential, unclassified]
+            area: 'yes'
+        attributes:
+          - key: highway
+            tag_value: highway
+          - key: area
+            value: 'yes'
+
+  - id: rail
+    buffer: 12
+    features:
+      - source: osm
+        geometry: line
+        include_when:
+          railway: [rail, light_rail, tram, narrow_gauge, subway, monorail, funicular, preserved]
+        attributes:
+          - key: railway
+            tag_value: railway
+          - key: service
+            tag_value: service
+          - key: usage
+            tag_value: usage
+          - key: tunnel
+            tag_value: tunnel
+          - key: bridge
+            tag_value: bridge
+          - key: layer
+            tag_value: layer
+          - key: location
+            tag_value: location
+          - key: name
+            tag_value: name
+
+  - id: water
+    buffer: 12
+    features:
+      - source: osm
+        geometry: polygon
+        include_when:
+          natural: [water, bay]
+          waterway: [riverbank, dock]
+          landuse: [reservoir, basin]
+        exclude_when:
+          covered: 'yes'
+          location: [underground]
+        attributes:
+          - key: natural
+            tag_value: natural
+          - key: water
+            tag_value: water
+          - key: waterway
+            tag_value: waterway
+          - key: landuse
+            tag_value: landuse
+          - key: intermittent
+            tag_value: intermittent
+          - key: name
+            tag_value: name
+      - source: osm
+        geometry: line
+        include_when:
+          waterway: [river, canal, stream, ditch, drain]
+        attributes:
+          - key: waterway
+            tag_value: waterway
+          - key: width
+            tag_value: width
+          - key: tunnel
+            tag_value: tunnel
+          - key: covered
+            tag_value: covered
+          - key: location
+            tag_value: location
+          - key: intermittent
+            tag_value: intermittent
+          - key: name
+            tag_value: name
+
+  - id: place
+    buffer: 4
+    features:
+      - source: osm
+        geometry: point
+        include_when:
+          place: [city, town, village, suburb, quarter, neighbourhood, hamlet, island, islet, locality]
+          railway: [station, halt]
+          natural: [peak, volcano]
+        attributes:
+          - key: place
+            tag_value: place
+          - key: railway
+            tag_value: railway
+          - key: station
+            tag_value: station
+          - key: natural
+            tag_value: natural
+          - key: ele
+            tag_value: ele
+          - key: population
+            tag_value: population
+          - key: capital
+            tag_value: capital
+          - key: wikidata
+            tag_value: wikidata
+          - key: name
+            tag_value: name
+          - key: name_ja
+            tag_value: name:ja
+          - key: name_hira
+            tag_value: name:ja-Hira
+          - key: name_kana
+            tag_value: name:ja_kana
+          - key: name_latn
+            tag_value: name:ja-Latn
+          - key: name_rm
+            tag_value: name:ja_rm
+          - key: name_en
+            tag_value: name:en
+      - source: osm
+        geometry: polygon_point_on_surface
+        include_when:
+          __all__:
+            amenity: place_of_worship
+            name: __any__
+        attributes:
+          - key: amenity
+            value: place_of_worship
+          - key: religion
+            tag_value: religion
+          - key: area
+            value: '${ feature.area("m2") }'
+            type: double
+          - key: wikidata
+            tag_value: wikidata
+          - key: name
+            tag_value: name
+          - key: name_ja
+            tag_value: name:ja
+          - key: name_hira
+            tag_value: name:ja-Hira
+          - key: name_kana
+            tag_value: name:ja_kana
+          - key: name_latn
+            tag_value: name:ja-Latn
+          - key: name_rm
+            tag_value: name:ja_rm
+          - key: name_en
+            tag_value: name:en
+      - source: osm
+        geometry: polygon_point_on_surface
+        include_when:
+          __all__:
+            historic: [castle, palace]
+            name: __any__
+        attributes:
+          - key: historic
+            tag_value: historic
+          - key: area
+            value: '${ feature.area("m2") }'
+            type: double
+          - key: wikidata
+            tag_value: wikidata
+          - key: name
+            tag_value: name
+          - key: name_ja
+            tag_value: name:ja
+          - key: name_hira
+            tag_value: name:ja-Hira
+          - key: name_kana
+            tag_value: name:ja_kana
+          - key: name_latn
+            tag_value: name:ja-Latn
+          - key: name_rm
+            tag_value: name:ja_rm
+          - key: name_en
+            tag_value: name:en

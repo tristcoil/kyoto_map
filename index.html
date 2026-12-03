@@ -28,10 +28,7 @@
         </div>
         <nav id="modes" role="tablist" aria-label="Modes">
           <button id="m-explore" role="tab" aria-selected="true">Explore</button>
-          <button id="m-songs" role="tab" aria-selected="false" data-tip="Street songs" data-key="M">Songs</button>
-          <button id="m-quiz" role="tab" aria-selected="false" data-tip="Find places on the map" data-key="Q">Quiz</button>
           <button id="m-stamps" role="tab" aria-selected="false" data-tip="Stamp book" data-key="B">Stamps<em class="m-count" hidden>0</em></button>
-          <button id="m-kanji" role="tab" aria-selected="false" data-tip="Kanji you have found" data-key="K">Kanji</button>
         </nav>
         <ul id="search-results" role="listbox"></ul>
       </header>
@@ -42,11 +39,9 @@
         <div class="lg-body"><ul class="lg-list"></ul></div>
       </section>
       <aside id="panel" class="sheet card" aria-live="polite" hidden></aside>
-      <section id="song" class="sheet card" hidden aria-label="Street songs"></section>
       <section id="book" class="sheet card" hidden aria-label="Stamp book"></section>
       <section id="board" class="sheet card" hidden aria-label="Departure board"></section>
       <section id="traincard" class="sheet card" hidden aria-label="Train"></section>
-      <section id="quiz" class="sheet card" hidden aria-label="Quiz"></section>
       <section id="network" class="sheet card" hidden aria-label="Mobile network"></section>
     </div>
 
@@ -59,6 +54,8 @@
       <button id="photo-btn" class="tb" aria-label="Photo mode" data-tip="Photo mode" data-key="P" data-icon="camera"></button>
       <button id="settings-btn" class="tb" aria-haspopup="true" aria-label="Settings" data-tip="Settings" data-icon="sliders"></button>
       <button id="about-btn" class="tb" aria-label="About this model" data-tip="About" data-key="?" data-icon="help"></button>
+      <i class="tb-sep" aria-hidden="true"></i>
+      <a id="menu-btn" class="tb" href="./" aria-label="Main menu" data-tip="Main menu" data-icon="back"></a>
     </div>
     <div id="pop-light" class="popover card" hidden aria-label="Time of day and season"></div>
     <div id="pop-layers" class="popover card" hidden aria-label="Map layers"></div>
@@ -113,6 +110,6 @@
       <p class="ld-tip"></p>
     </div>
 
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/boot.js"></script>
   </body>
 </html>

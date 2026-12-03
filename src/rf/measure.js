@@ -42,7 +42,8 @@ const SYN = {
 };
 const OPS = { 10: 0, 50: 1, 51: 1, 52: 1, 53: 1, 54: 1, 5: 1, 20: 2, 0: 2, 11: 3 }; // MNC → docomo, au, SoftBank, Rakuten
 
-export function parseLog(text) {
+// proj: where the map is (Kyoto by default): lon/lat → map metres, and the lon/lat box of plausible fixes [w, s, e, n]
+export function parseLog(text, { toX: fx = toX, toZ: fz = toZ, box = [130, 30, 140, 40] } = {}) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) throw new Error('The file has no rows.');
   const delim = [',', ';', '\t'].map((d) => [d, lines[0].split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
@@ -56,7 +57,7 @@ export function parseLog(text) {
     const v = line.split(delim).map((s) => s.trim().replace(/^"|"$/g, ''));
     const num = (k) => (col[k] >= 0 && v[col[k]] !== '' ? Number(v[col[k]]) : NaN);
     const lat = num('lat'), lon = num('lon'), rsrp = num('rsrp');
-    if (!(lat > 30 && lat < 40 && lon > 130 && lon < 140) || !(rsrp < -30 && rsrp > -160)) { skipped++; continue; }
+    if (!(lat > box[1] && lat < box[3] && lon > box[0] && lon < box[2]) || !(rsrp < -30 && rsrp > -160)) { skipped++; continue; }
     let mcc = num('mcc'), mnc = num('mnc');
     if (!(mnc >= 0) && col.plmn >= 0) {
       const p = String(v[col.plmn]).replace(/[^0-9]/g, '');
@@ -69,7 +70,7 @@ export function parseLog(text) {
     const enb = num('enb');
     if (!nr && eci >= 0 && eci < 256 && enb >= 0) eci = enb * 256 + eci; // logs that give eNB and local id apart
     const band = arfcn >= 0 ? (nr ? nrarfcnBand(arfcn) : earfcnBand(arfcn)) : null;
-    rows.push({ lat, lon, x: toX(lon), z: toZ(lat), mcc, mnc, op: mcc === 440 && OPS[mnc] !== undefined ? OPS[mnc] : -1, nr, eci, pci: num('pci'), arfcn, band, rsrp, rsrq: num('rsrq'), sinr: num('sinr') });
+    rows.push({ lat, lon, x: fx(lon), z: fz(lat), mcc, mnc, op: mcc === 440 && OPS[mnc] !== undefined ? OPS[mnc] : -1, nr, eci, pci: num('pci'), arfcn, band, rsrp, rsrq: num('rsrq'), sinr: num('sinr') });
   }
   return { rows, skipped, columns: Object.fromEntries(Object.entries(col).filter(([, i]) => i >= 0).map(([k, i]) => [k, head[i]])) };
 }

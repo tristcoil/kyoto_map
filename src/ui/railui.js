@@ -114,6 +114,10 @@ export class RailUI {
       g.pos = new THREE.Vector3(g.x, g.y + 6, g.z);
     }
   }
+  // after the ground changed shape (Terrain: Steps | Smooth): Railway.reground moved the stations in place
+  reground() {
+    for (const g of this.stationGroups || []) { g.y = g.members[0].st.y; g.pos.y = g.y + 6; }
+  }
   updateStationLabels(show, placed = []) {
     const cam = this.view.camera, W = window.innerWidth, H = window.innerHeight;
     const dist = this.view.distance();

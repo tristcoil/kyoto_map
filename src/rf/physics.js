@@ -78,7 +78,8 @@ export function bullington(d, h, hts, hrs, lam, curvature = true) {
 }
 
 // ---------------------------------------------------------------- P.526 §3.1.1 and §3.2: spherical Earth
-// ground for the surface admittance K: "average land", ε = 15, σ = 0.005 S/m (ITU-R P.527); vertical
+// ground for the surface admittance K: "average ground", ε = 15, σ = 0.005 S/m (the Longley–Rice / ITM value; it
+// only sets the floor of the height-gain term, so the choice barely matters); vertical
 // polarisation (base-station antennas are ±45° slant, vertical-dominant). β = 1 above 20 MHz over land.
 export const GROUND = { eps: 15, sigma: 0.005 };
 function surfaceK(fMHz, aeKm) {
@@ -119,10 +120,14 @@ export function sphericalEarth(d, h1, h2, fMHz, ae = AE) {
 
 // ---------------------------------------------------------------- P.526 §4.5.2: the complete method
 // diffraction loss over a terrain profile; returns the parts too (Lba: Bullington on the real profile,
-// Lbs: on the fitted smooth surface, Lsph: spherical Earth; L = Lba + max(Lsph − Lbs, 0), eq. 66)
-export function generalPath(d, h, hts, hrs, fMHz) {
-  const lam = lambda(fMHz), n = d.length, D = d[n - 1];
+// Lbs: on the fitted smooth surface, Lsph: spherical Earth; L = Lba + max(Lsph − Lbs, 0), eq. 66).
+// fit: optionally a coarser profile { d, h } (same ends) for the smooth-surface fit, the obstruction and Lbs
+// (eq. 58-64), as the shader fits on its main samples while Bullington sees every sample
+export function generalPath(d, h, hts, hrs, fMHz, fit = null) {
+  const lam = lambda(fMHz), D = d[d.length - 1];
   const ba = bullington(d, h, hts, hrs, lam);
+  if (fit) { d = fit.d; h = fit.h; }
+  const n = d.length;
   // a smooth surface fitted to the profile (eq. 58-60), heights at the two ends
   let v1 = 0, v2 = 0;
   for (let i = 1; i < n; i++) {
@@ -161,9 +166,19 @@ export function umaLos(d3, fGHz, hBS = 25, hUT = 1.5) {
 }
 export const umaNlosPrime = (d3, fGHz, hUT = 1.5) => 13.54 + 39.08 * lg(d3) + 20 * lg(fGHz) - 0.6 * (hUT - 1.5);
 export const umaNlos = (d3, fGHz, hBS = 25, hUT = 1.5) => Math.max(umaLos(d3, fGHz, hBS, hUT), umaNlosPrime(d3, fGHz, hUT));
+// the same with the local street width W and average building height h (m) and the actual hBS: the UMa NLoS of
+// ITU-R M.2135-1 Table A1-2 (σ 6 dB, 10 m < d < 5 km, 5 < W, h < 50 m, 10 < hBS < 150 m; stated for 2-6 GHz), of
+// which TR 38.901's default (umaNlosPrime) is the simplified format at W = h = 20 m, hBS = 25 m (its note 3); TR
+// 38.901 keeps the full form for rural macro NLoS (0.5-30 GHz). TR 38.901's hUT term is used in place of
+// M.2135's −(3.2 (log10 11.75 hUT)² − 4.97) so that both forms agree exactly at the default values
+export const umaNlosOptPrime = (d3, fGHz, hBS = 25, hUT = 1.5, W = 20, h = 20) =>
+  161.04 - 7.1 * lg(W) + 7.5 * lg(h) - (24.37 - 3.7 * (h / hBS) ** 2) * lg(hBS) + (43.42 - 3.1 * lg(hBS)) * (lg(d3) - 3)
+  + 20 * lg(fGHz) - (3.2 * lg(17.625) ** 2 - 4.97) - 0.6 * (hUT - 1.5);
+export const umaNlosOpt = (d3, fGHz, hBS = 25, hUT = 1.5, W = 20, h = 20) => Math.max(umaLos(d3, fGHz, hBS, hUT), umaNlosOptPrime(d3, fGHz, hBS, hUT, W, h));
 export const SHADOW_SIGMA = { umaLos: 4, umaNlos: 6 }; // dB
 
 // ---------------------------------------------------------------- 3GPP TR 38.901 §7.4.3: building entry loss
+// (V17 material losses; Rel-19, V19.5.0, changed IRR glass to 25.4 + 0.11 f)
 // fGHz; 'low' (traditional: 30% standard glass, 70% concrete) or 'high' (70% IRR glass, 30% concrete)
 export const MATERIAL = {
   glass: (f) => 2 + 0.2 * f, irrGlass: (f) => 23 + 0.3 * f, concrete: (f) => 5 + 4 * f, wood: (f) => 4.85 + 0.12 * f,
@@ -185,7 +200,7 @@ export const foliage = (d, fGHz) => {
 
 // ---------------------------------------------------------------- the sector antenna (TR 36.814 Table A.2.1.1-2)
 // φ: degrees off boresight (horizontal), θ: degrees below the horizon minus the tilt. Returns dB re. peak.
-export function antennaPattern(phi, theta, { bwH = 65, bwV = 10, am = 25, slaV = 20 } = {}) {
+export function antennaPattern(phi, theta, { bwH = 70, bwV = 10, am = 25, slaV = 20 } = {}) {
   const aH = -Math.min(12 * (phi / bwH) ** 2, am);
   const aV = -Math.min(12 * (theta / bwV) ** 2, slaV);
   return { aH, aV, a: -Math.min(-(aH + aV), am) };
@@ -194,7 +209,9 @@ export function antennaPattern(phi, theta, { bwH = 65, bwV = 10, am = 25, slaV =
 // ---------------------------------------------------------------- link quality
 // thermal noise in a bandwidth (Hz) with a noise figure (dB), dBm
 export const noiseDbm = (bwHz, nf) => -174 + 10 * lg(bwHz) + nf;
-// attenuated Shannon bound (TR 36.942 A.1): α · log2(1 + SINR), zero below the minimum SINR, capped
+// attenuated Shannon bound (the form of TR 36.942 Annex A.1): α · log2(1 + SINR), zero below the minimum SINR,
+// capped. The parameters are this model's choice (A.1 allows them to be tuned; its downlink baseline is α 0.6,
+// −10 dB, 4.4 bit/s/Hz): 0.75 for a modern receiver, the 256QAM ceiling
 export const shannon = (sinrDb, { alpha = 0.75, min = -6, max = 7.41 } = {}) =>
   sinrDb < min ? 0 : Math.min(alpha * Math.log2(1 + 10 ** (sinrDb / 10)), max);
 // CQI table 1 (TS 36.213 Table 7.2.3-1): [CQI, modulation, code rate × 1024, efficiency (bit/symbol), SINR

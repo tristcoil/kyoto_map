@@ -3,7 +3,7 @@
 // screen, from that run (the clicked path, the site, the band). Opened from the network panel.
 
 import * as P from '../rf/physics.js';
-import { BANDS, MODEL, UPLINK, TDD, VARIABILITY } from '../rf/engine.js';
+import { BANDS, MODEL, UPLINK, TDD, VARIABILITY, QB } from '../rf/engine.js';
 import { TRAFFIC } from '../rf/traffic.js';
 import { lineChart, profileChart, waterfall, svg, esc, fmt, ticks } from './charts.js';
 import { candidatesAt, tracePath } from '../rf/path.js';
@@ -11,11 +11,14 @@ import { SIM, MODES, probeValues } from '../rf/display.js';
 import { ICON } from './icons.js';
 
 let el = null, ctx = null;
+let J = null; // the Japan mode's area, its facts for the text (areaFacts); null in the Kyoto model
 export function methodOpen() { return !!el && !el.hidden; }
 export function closeMethod() { if (el) el.hidden = true; }
 
 const lg = Math.log10;
-const range = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
+// one figure that throws (data it did not expect) is left out and logged; the rest of the page is still drawn and bound
+function safe(f) { try { f(); } catch (e) { console.error(e); } }
+const range =(a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
 const logRange = (a, b, n) => range(lg(a), lg(b), n).map((v) => 10 ** v);
 const km = (d) => (d >= 1000 ? `${(d / 1000).toFixed(d >= 10000 ? 0 : 1)} km` : `${Math.round(d)} m`);
 const f1 = (v) => fmt(v, 1);
@@ -25,7 +28,7 @@ const fig = (id, caption, cls = '') => `<figure class="mt-fig viz ${cls}"><div c
 const CMP = [['b28', 1], ['b1', 2], ['n78', 3], ['n79', 4]];
 
 const SECTIONS = [
-  ['overview', 'Overview'], ['spot', 'Your spot, step by step'], ['data', 'The data'], ['antennas', 'Antennas'], ['budget', 'Link budget'], ['free', 'Free space'],
+  ['overview', 'Overview'], ['spot', 'Your spot, step by step'], ['data', 'The data'], ['ground', 'The ground'], ['antennas', 'Antennas'], ['budget', 'Link budget'], ['free', 'Free space'],
   ['fresnel', 'Fresnel zones'], ['knife', 'Knife-edge diffraction'], ['bullington', 'Many obstacles'], ['earth', 'The curved Earth'],
   ['city', 'Buildings and streets'], ['trees', 'Trees'], ['indoor', 'Indoors'], ['grid', 'Every 10 m, on the GPU'],
   ['quality', 'Interference and quality'], ['speed', 'Speed'], ['uplink', 'Uplink'], ['reliability', 'Reliability'],
@@ -34,6 +37,7 @@ const SECTIONS = [
 
 export function openMethod(context = {}) {
   ctx = context;
+  J = areaFacts();
   if (!el) {
     el = document.createElement('div');
     el.id = 'method';
@@ -45,7 +49,7 @@ export function openMethod(context = {}) {
   el.hidden = false;
   el.querySelector('.mt-x').onclick = closeMethod;
   el.querySelectorAll('.mt-toc a').forEach((a) => (a.onclick = (e) => { e.preventDefault(); el.querySelector(`#mt-${a.dataset.s}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-  draw();
+  safe(draw); // a figure that fails leaves the others, the text and the handlers below in place
   // in-text links to other sections, map modes, picking a spot, the self-check
   el.querySelectorAll('a[data-s]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); el.querySelector(`#mt-${a.dataset.s}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   el.querySelectorAll('[data-show-mode]').forEach((b) => (b.onclick = () => { closeMethod(); ctx.setMode?.(+b.dataset.showMode); }));
@@ -63,6 +67,145 @@ export function openMethod(context = {}) {
   if (ctx.section) el.querySelector(`#mt-${ctx.section}`)?.scrollIntoView({ block: 'start' });
 }
 
+// ---------------------------------------------------------------- the Japan mode's area
+// In the Japan mode (src/japan/) the statements about the Kyoto model's data are the area's: ctx.place = { name,
+// groundName, areaName, area? } (src/net/panel.js host.explain) and ctx.cov.area, the RfArea (src/japan/rf/area.js:
+// size, margin, fitted, kW, cellsData; stats once its rasters are built), with the Coverage's own numbers (W, H,
+// grid, sources, demGeo, cells). Read when the explainer opens; null in the Kyoto model.
+const WORLD = 2 * Math.PI * 6378137; // the Web Mercator world (src/japan/tiles.js): a zoom-14 tile is WORLD / 2¹⁴ · cos φ
+function areaFacts() {
+  const cov = ctx.cov, A = cov?.area || ctx.place?.area || null;
+  if (!A && !ctx.place) return null;
+  const st = cov?.area && A.stats ? A.stats : null; // the rasters' counts, once the area is built
+  const n = (v) => Math.round(v).toLocaleString('en');
+  const kmv = (m) => (m / 1000).toLocaleString('en', { maximumFractionDigits: 1 });
+  const ll = A ? `${A.lat.toFixed(3)}° N, ${A.lon.toFixed(3)}° E` : '';
+  const tile = A ? (WORLD / 2 ** 14) * A.kW : null; // a zoom-14 tile's side here, m
+  const cells = cov?.cells || A?.cellsData || null;
+  const snap = cells?.snapshot ? new Date(`${cells.snapshot}T00:00:00Z`) : null;
+  // the map in 10 m cells and tiles of 96 × 96 (src/rf/engine.js GRID, TILE): the Coverage's, else the area's size
+  const W = cov ? cov.W : A ? Math.round(A.size / 10) : null, H = cov ? cov.H : W;
+  // the snapshot's report window (cellsData.window: the first and last 'updated' of its cells, from the index): a
+  // mast nobody reported in it is missing
+  const monthOf = (d) => { const t = new Date(`${d}T00:00:00Z`); return Number.isNaN(+t) ? null : t.toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+  const win = Array.isArray(cells?.window) && cells.window.length === 2 ? cells.window.map(monthOf) : null;
+  // the masts seen with a single antenna (no direction in the data: simulated as weak omni antennas, engine.js sectors())
+  const sites = cells?.sites?.length || 0, lone = sites ? cells.sites.reduce((a, s) => a + (s[5] === 1), 0) : 0;
+  const share = (a, b) => { const v = (100 * a) / b; return a > 0 && v < 0.5 ? 'under 1%' : `${Math.round(v)}%`; };
+  return {
+    A, st, cells, n, kmv, built: !!st,
+    window: win && win[0] && win[1] ? win : null,
+    single: sites ? share(lone, sites) : null,
+    name: esc(ctx.place?.name || (A ? `the ${kmv(A.size)} × ${kmv(A.size)} km area around ${ll}` : 'this area')),
+    groundName: esc(ctx.place?.groundName || 'the chosen point'),
+    areaName: esc(ctx.place?.areaName || 'the whole area'),
+    pct: (a) => { const v = (100 * a) / Math.max(1, st.buildings); return a > 0 && v < 0.5 ? 'under 1%' : `${Math.round(v)}%`; },
+    month: snap && !Number.isNaN(+snap) ? snap.toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null,
+    pixel: cov?.demGeo?.cell ?? (tile ? tile / 256 : null), node: tile ? tile / 128 : null,
+    W, H, tiles: cov ? cov.grid.length : W ? Math.ceil(W / 96) * Math.ceil(H / 96) : null,
+    // the size is final once the cells are in (a dense network makes the area smaller first)
+    sized: !!(cov || A?.cellsData),
+    terrain: cov?.sources?.terrain || null,
+  };
+}
+const jm = (v) => `≈${v.toFixed(1)} m`;
+// the overview's pipeline figure
+const jPipeline = () => 'The pipeline. The first step happened once, for all of Japan, when the data was built (scripts/japan/cells.mjs); the rest runs in your browser, on the GPU, when you ask for it. The panel shows how long each run took.';
+// the data: this area's share of the network
+function jData() {
+  const { cells, n, kmv, A, month, window: win } = J;
+  return `<p>The masts of all of Japan were rebuilt this way once (scripts/japan/cells.mjs)${month ? `, from OpenCelliD's snapshot of ${month}` : ''}.${win ? ` That snapshot holds only the cells reported between ${win[0]} and ${win[1]}: a mast nobody reported in that window is missing.` : ''} ${cells && A ? (cells.sites.length ? `This area holds ${n(cells.sites.length)} masts with ${n(cells.sectors.length)} antennas: those of its map and of a ${kmv(A.margin)} km margin around it, whose antennas reach into the map.` : `This area holds no masts: the snapshot has no cells in its map or its ${kmv(A.margin)} km margin.`) : 'The area\'s masts load with it.'}</p>`;
+}
+const jBuildCaption = () => 'How the inputs are built. The masts were rebuilt once, for all of Japan (scripts/japan/cells.mjs); the terrain, the buildings, the tree crowns and the floor area are rasterised in your browser, in a background worker, when the area is built; the GPU computes everything else.';
+// the ground: what is drawn and what the simulation reads
+function jGround() {
+  const { st, n, pixel, node } = J;
+  const px = pixel ? `${jm(pixel)} here` : '≈7.8 m at 35° N';
+  const are = (k) => (k === 1 ? 'is' : 'are');
+  const tiles = st
+    ? ` (${st.demPng === st.tiles ? `all ${n(st.tiles)} tiles of the area` : `${n(st.demPng)} of the area's ${n(st.tiles)} tiles`}${st.demPackage ? `; ${n(st.demPackage)} without a PNG ${are(st.demPackage)} read from the tiles' own grid, smoothed over ≈22 m` : ''}${st.demSea ? `; ${n(st.demSea)} ${are(st.demSea)} open sea, 0 m` : ''})`
+    : '; a tile without a PNG is read from the tiles\' own grid, smoothed over ≈22 m';
+  // half floats as three.js r187 makes them (DataUtils.toHalfFloat): 11 significant bits, the rest cut off (toward zero)
+  const cut = 'a height above sea level reads up to 0.25 m low below 512 m, 0.5 m low below 1,024 m, 1 m below 2,048 m and 2 m below 4,096 m';
+  const gpu = !st
+    ? `On the GPU the heights are 32-bit floats where the graphics card can filter them, as read; else half floats, which keep 11 significant bits and cut the rest off toward zero: ${cut}.`
+    : st.float ? 'On the GPU those heights are 32-bit floats, as read.'
+      : `On the GPU those heights are half floats (this graphics card cannot filter 32-bit ones): 11 significant bits, the rest cut off toward zero, so ${cut}. The highest point here is ${n(st.hMax)} m.`;
+  return `<p><b>The data is smooth.</b> The elevation comes from 国土地理院 (GSI), the national survey: its 10 m elevation model (DEM10B), a bare-ground height every 0.4″ (≈10 m), derived from the contours of the 1:25,000 maps, with a specified RMS error of 5 m (<a href="https://www.gsi.go.jp/kiban/faq.html" target="_blank" rel="noopener" style="color:var(--accent-text)">GSI, FAQ Q4-8</a>: an average value, so locally it can be larger). There are two grids:</p>
+      <ul>
+        <li><b>The ground on screen</b> is built from the Japan tiles' own grid: 129 × 129 heights per zoom-14 tile (${node ? `${jm(node)} apart here` : '≈15.6 m apart at 35° N'}), smoothed over ≈22 m, stored to 0.1 m.</li>
+        <li><b>The simulation</b> reads GSI's elevation tiles of the same data as they are (dem_png, zoom 14: pixels of ${px}, heights to 0.01 m), stitched into one grid${tiles}. ${gpu}</li>
+      </ul>
+      <p><b>The steps are made by the model.</b> The drawing cuts the smooth surface every 10 m of height, like an architect's site model made of stacked card; farther from the view, where it draws coarser tiles, every 20, 40, 80 m and more. Each step becomes a flat board, each cut a vertical wall, and every height is stretched 1.6× so the hills read clearly. A steep slope crosses many cuts in a short distance and turns into a dense staircase: at 30° the 10 m walls are 17 m apart, at 45° 10 m. On the flat a board can be hundreds of metres wide.</p>
+      ${fig('mt-f-ground', `A west–east section through ${J.groundName}: the smooth elevation the simulation reads, and the 10 m steps cut from it as the view draws them near it, here in true metres. On screen the steps are also stretched 1.6×, and cut from the tiles' own grid, smoothed over ≈22 m, so a wall can stand a little to the side of where it is here. Hover to read the heights.`)}
+      <p><b>What the steps change.</b> Only the picture. Near the view a board stands for the top of its 10 m step, so on screen the ground is up to 10 m higher than it really is (16 m once stretched); farther away a board lies 10 m above the lower edge of its coarser step, so the ground there can also be drawn lower than it is. Buildings, trees, masts and labels stand on the board under them. No loss, height or distance in the simulation is computed from the boards: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the elevation the simulation reads.</p>`;
+}
+// buildings and streets: what the surface holds
+// the surface stores heights in 8 bits of QB = 0.6 m (src/rf/engine.js rasterRect): 153 m at most. The area's
+// stats count the rectangles above it (capped) and the tallest (hMaxBuilding); a sentence only where there are some
+const CAP = Math.round(255 * QB);
+function jCapped() {
+  const { st, n } = J, c = st?.capped;
+  if (!(c > 0)) return '';
+  return `${n(c)} building rectangle${c === 1 ? '' : 's'} taller than ${CAP} m${st.hMaxBuilding > CAP ? ` (up to ${st.hMaxBuilding.toLocaleString('en', { maximumFractionDigits: 1 })} m here)` : ''} ${c === 1 ? 'is' : 'are'} stored at ${CAP} m (8-bit heights in ${QB} m steps)`;
+}
+function jCity() {
+  const { st, n, pct } = J, capped = jCapped();
+  // known only once the area is built: whether any rectangle is taller than the surface stores
+  const known = typeof st?.capped === 'number';
+  const tail = capped ? `; ${capped}` : known ? '' : `; the surface stores heights in 8 bits of ${QB} m, up to ${CAP} m`;
+  return `<p>The buildings are the Japan tiles' own: footprints split into rectangles, each at the building's ${known && !capped ? 'true ' : ''}height (the 3D view draws them 1.3× taller)${tail}. The height is PLATEAU's (the national 3D city model) for the buildings it surveyed; else OpenStreetMap's height or storeys; else an estimate from the building's type and size. ${st ? `Here: ${n(st.buildings)} rectangles, ${pct(st.surveyed)} with PLATEAU heights, ${pct(st.osmHeight)} with OpenStreetMap heights or storeys, ${pct(st.estimated)} estimated; and ${n(st.heritage)} temple, shrine and castle buildings (walls plus half the roof).` : 'Their numbers are given here once the area is built.'} All are rasterised on a 5 m grid. Running the Bullington method over terrain + buildings gives the diffraction over the roofs, and the difference to the bare terrain is what the buildings add, E<sub>b</sub>.</p>`;
+}
+// trees: where they come from
+const jTrees = () => `the area's ${J.st ? `${J.n(J.st.trees)} ` : ''}trees, map and margin, placed by the Kyoto model's rules from the tiles' land cover: forest and wooded slopes every ~17 m, parks and temple grounds every ~10 m; crowns from 30% of the tree's height to its top, above any roof`;
+// every 10 m: the map and its tiles, and why an area can be smaller
+function jGrid() {
+  const { A, n, kmv, W, H, tiles, name, areaName, sized } = J;
+  const F = A?.fitted;
+  let h = `<p><b>Only what you look at.</b> The map is ${name}${W ? `: ${n(W)} × ${n(H)} cells of 10 m in ${n(tiles)} tiles of 96 × 96${sized ? '' : ' (smaller where the network is too dense, see below)'}` : ', in tiles of 96 × 96 cells'}. A run computes the tiles under the camera's view first (with a margin), and more as you move; ${areaName} only on request, or for the traffic model, whose loads need every antenna's whole area. Finished runs stay in a cache, so going back to an operator or band shows it again without computing.</p>`;
+  if (F) h += `<p><b>Why this area is smaller.</b> A run numbers one operator's antennas and stores the best and the second-best server of each cell together in one 32-bit float, which allows at most 4,095 antennas. Here one operator has more within the usual ${kmv(F.requested.size)} × ${kmv(F.requested.size)} km map and its ${kmv(F.requested.margin)} km margin, so the area was made smaller: its map ${kmv(F.used.size)} × ${kmv(F.used.size)} km, its margin ${kmv(F.used.margin)} km, where the busiest operator has ${n(F.antennas)} antennas.</p>`;
+  else if (!sized) h += '<p>A run numbers one operator\'s antennas and stores the best and the second-best server of each cell together in one 32-bit float, which allows at most 4,095 antennas: where one operator has more, the area is made smaller when it is built.</p>';
+  return h;
+}
+function jTiming() {
+  const cov = ctx.cov;
+  if (cov?.state !== 'done' || !cov.ms) return 'The panel shows how long each run takes on this device.';
+  const a = cov.coverageArea();
+  return `The run on screen took ${(cov.ms / 1000).toFixed(1)} s on this device for ${J.n(a.tiles)} ${a.tiles === 1 ? 'tile' : 'tiles'} (${a.km2.toFixed(1)} km²).`;
+}
+// antennas: a mast seen with one antenna (src/rf/engine.js sectors(): omni, gain − 6 + MODEL.single, on a pole of at
+// least MODEL.hSingle)
+function jSingle() {
+  const { single } = J;
+  return ` A mast seen with a single antenna${single ? ` (${single} of this area's masts)` : ''} has no direction in the data: it is simulated as an omnidirectional antenna ${6 - MODEL.single} dB below a panel's main lobe, at least ${MODEL.hSingle} m above ground (the tallest roof within 45 m + ${MODEL.hRoof} m, up to ${MODEL.hMax} m).`;
+}
+// traffic: the floor area is an estimate. Measured against PLATEAU's surveyed floor area on the Kyoto model's map
+// (62,247 fully covered 50 m cells, the storey rule of src/japan/rf/worker.js): 1.25× in all, homes 1.41×, business
+// 0.98×, education 1.11×, industry 0.98× (keep in step with the worker's rule)
+function jTraffic() {
+  const { st } = J, fa = st?.floorArea, k = (v) => (v / 1e6).toLocaleString('en', { maximumFractionDigits: 1 });
+  return `<p>How busy a cell is follows where people are. Here the floor area by use is an <b>estimate</b>, not a survey: each building's footprint × its storeys, the storeys from its height and a storey height by type (for PLATEAU's measured roof tops 3.2 m homes, 4.2 m shops and offices, 4.4 m civic buildings, 5.5 m industry; for the other heights, which are made from storeys, 3.0 m homes, 3.5 m shops and civic buildings, 4.4 m industry), its use from its type (houses and flats: homes; shop-houses 70% home, 30% business; shops and offices: business; civic buildings: schools and hospitals; industry), per 50 m${fa ? `. In this map, by that estimate: ${k(fa[0])} km² of homes, ${k(fa[1])} km² business, ${k(fa[2])} km² schools, hospitals and civic, ${k(fa[3])} km² industry. These figures are likely high: on the Kyoto model's map, where PLATEAU surveyed the floor area, the same estimate came out at 1.25 times the survey, mostly in homes (1.4 times). The loads are relative (below), so an excess that is the same everywhere cancels out` : ''}. People present = floor area × a density (1 resident per ${(1 / TRAFFIC.density[0]).toFixed(0)} m² of home, the others so that the daytime population is ~1.1 × the night's: the densities tuned for Kyoto, not re-fitted to this place) × the share present at that hour. Each person moves data by a weekday curve that peaks at lunch and late in the evening.</p>`;
+}
+// what it cannot know, in the area
+function jLimits() {
+  const { A, st, pct, kmv, window: win, single } = J;
+  const reach = Math.max(...Object.values(BANDS).map((b) => b.radius));
+  const capped = jCapped();
+  return `<li><b>The network is incomplete.</b> ${win ? `Only cells that contributors happened to see, and reported between ${win[0]} and ${win[1]}, are in the data: real masts are more, and a mast nobody reported in that window is missing, so coverage is underestimated.` : 'Only cells that contributors happened to see are in the data; real masts are more, so coverage is underestimated.'}</li>
+        <li><b>Thin data.</b> ${single ? `${single} of the masts here were` : 'Many masts, most of all outside the cities, were'} seen with a single antenna (72% over all of Japan, 37% in the Kyoto model's data). Such a mast has no direction in the data and is simulated as a weak omnidirectional antenna, ${6 - MODEL.single} dB below a panel's main lobe, so where there are many, coverage is underestimated more than in Kyoto.</li>
+        <li><b>Bands per mast</b> are unknown: "2.1 GHz" means "if every mast carried it". 5G at 3.7 / 4.5 GHz is on few masts.</li>
+        <li><b>Antennas are estimates</b>: azimuths ±~25°, heights and tilts from rules, powers typical.</li>
+        <li><b>The margin.</b> Only masts within ${A ? `${kmv(A.margin)} km` : 'the margin'} of the map are in the data, while the low bands reach up to ${kmv(reach)} km: near the map's edges, farther masts' interference and coverage are missing.</li>
+        <li><b>One vertical plane per path.</b> Reflections and street-canyon guiding are a statistical floor, not traced; buildings are boxes with flat roofs at their height (the small gabled houses on screen are boxes up to the ridge)${capped ? `, and ${capped}` : ''}.</li>
+        <li><b>Building heights</b> are estimated where neither PLATEAU nor OpenStreetMap gives one${st ? ` (${pct(st.estimated)} here)` : ''}.</li>
+        <li><b>Medians</b>, with an assumed spread, until a drive test measures it. Traffic is relative, from an estimated floor area and assumed weekday curves: no tourists, stations or festivals.</li>${A?.fitted ? `
+        <li><b>Dense networks.</b> This area was made smaller because its network is dense. In networks this dense the geometry check (§ Validation) scored below the nearest-mast guess for docomo, au and Rakuten, measured in central Tokyo (docs/coverage-simulation.md §9.4): read these maps as less reliable than Kyoto's.</li>` : ''}`;
+}
+function jSources() { // links in the panel's link colour (src/style.css .nw-note a)
+  const { month } = J;
+  return `<li>Data: <a href="https://opencellid.org" target="_blank" rel="noopener" style="color:var(--accent-text)">OpenCelliD</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:var(--accent-text)">CC BY-SA 4.0</a>)${month ? `, snapshot of ${month}` : ''}; GSI elevation tiles, DEM10B (<a href="https://maps.gsi.go.jp/development/demtile.html" target="_blank" rel="noopener" style="color:var(--accent-text)">dem_png</a>); PLATEAU, MLIT 3D city models; OpenStreetMap (buildings, land cover, map).</li>`;
+}
+
 // ---------------------------------------------------------------- the text
 function article() {
   const cov = ctx.cov, run = cov?.state === 'done' ? cov.params : null;
@@ -77,8 +220,8 @@ function article() {
     <article class="mt-article">
     <section id="mt-overview">
       <h1>From cell reports to a signal map</h1>
-      <p class="mt-lede">The coverage map is a radio-propagation computation: for every 10 m cell of the map and every antenna that can reach it, the power that arrives is worked out from the antenna's transmit power and direction, the distance, and everything between them: the shape of the ground, each surveyed building, the tree crowns. This page goes through each step with the formulas the code uses and the standards they come from. The figures are computed by the same functions as the map${run ? `, here for ${esc(band.label)}` : ''}.</p>
-      ${fig('mt-f-pipeline', 'The pipeline. The first step happens once, when the data is built; the rest runs in your browser, on the GPU, in a few seconds per operator and band.')}
+      <p class="mt-lede">The coverage map is a radio-propagation computation: for every 10 m cell of the map and every antenna that can reach it, the power that arrives is worked out from the antenna's transmit power and direction, the distance, and everything between them: the shape of the ground, ${J ? 'each building' : 'each surveyed building'}, the tree crowns. This page goes through each step with the formulas the code uses and the standards they come from. The figures are computed by the same functions as the map${run ? `, here for ${esc(band.label)}` : ''}.</p>
+      ${fig('mt-f-pipeline', J ? jPipeline() : 'The pipeline. The first step happens once, when the data is built; the rest runs in your browser, on the GPU, in a few seconds per operator and band.')}
       <p>The quantity everything is built on is <b>RSRP</b>, reference signal received power: the power of one resource element (one 15 kHz subcarrier for one OFDM symbol) of the cell's reference signal, as a phone measures it to choose its cell (3GPP TS 36.214). In decibels:</p>
       ${eq('RSRP = P<sub>RE</sub> + G<sub>max</sub> + A(φ, θ) − L<sub>fs</sub> − L<sub>terrain</sub> − L<sub>urban</sub> − L<sub>trees</sub> − L<sub>indoor</sub>', 'dBm')}
       <p>Transmit power per resource element plus antenna gain, minus the losses along the way. Each term has a section below.</p>
@@ -91,22 +234,35 @@ function article() {
       ${eq('ECI = 256 · eNodeB&nbsp;ID + local cell ID', '(TS 36.300)')}
       <p>Cells of one eNodeB (one base station) are not always one mast: Japanese operators feed antennas in several places from one base station (remote radio heads), and run separate base stations per band on one mast. The numbering of the local cell IDs, checked against how tightly the cell centres cluster, gives each operator's scheme: docomo counts carrier × 16 + sector, au and SoftBank step by 10 and 50 per carrier, Rakuten's eNodeBs serve up to four masts with three IDs each. Cells pointing the same way are merged into one antenna; antennas of different base stations within 120 m into one mast; the antenna's direction (azimuth) points from the mast to its cells' centre.</p>
       ${fig('mt-f-site', 'A reconstructed site: measured cell centres (dots, by antenna) around the mast (square); each line is one antenna\'s azimuth. The mast sits where the antennas\' directions are most consistent.')}
-      ${fig('mt-f-build', 'How the inputs are built. The scripts run once (scripts/fetch-*.mjs); the browser loads their results and computes everything else.')}
+      ${fig('mt-f-build', J ? jBuildCaption() : 'How the inputs are built. The scripts run once (scripts/fetch-*.mjs); the browser loads their results and computes everything else.')}
       <div class="mt-tablewrap"><table class="mt-table"><thead><tr><th>Operator</th><th>Local cell ID</th><th>Read as</th></tr></thead><tbody>
         <tr><td>docomo</td><td>carrier × 16 + sector</td><td>same low hex digit = same direction; sectors 0–2 and 3–5 on two masts</td></tr>
         <tr><td>au (KDDI)</td><td>+10 per carrier</td><td>ID mod 10 = direction</td></tr>
         <tr><td>SoftBank</td><td>+50 per carrier</td><td>ID mod 50 = direction</td></tr>
         <tr><td>Rakuten</td><td>1–3, 4–6, 7–9, 10–12</td><td>one mast per triplet, up to four masts per eNodeB</td></tr></tbody></table></div>
-      <p>What the data does not hold: frequencies, heights, tilts, powers. They are estimated (next section) or assumed per band, and the simulation lets you pick the band: every mast of the operator is assumed to carry it.</p>
+      <p>What the data does not hold: frequencies, heights, tilts, powers. They are estimated (next section) or assumed per band, and the simulation lets you pick the band: every mast of the operator is assumed to carry it.</p>${J ? jData() : ''}
+    </section>
+
+    <section id="mt-ground">
+      <h2>The ground: drawn in steps, computed smooth</h2>
+      <p class="mt-lede">The steps on the hills are a drawing, not the data. They are not real terraces either.</p>
+      ${J ? jGround() : `<p><b>The data is smooth.</b> The elevation comes from 国土地理院 (GSI), the national survey: a continuous height for every point, stored to 0.1 m. There are two grids:</p>
+      <ul>
+        <li><b>The ground on screen</b> is built from the 10 m survey (DEM10B), resampled to a 20 m grid and smoothed over ≈22 m.</li>
+        <li><b>The simulation</b> reads the 5 m laser survey (DEM5A) as it is. On the GPU those heights are half floats, which cut the last bits off toward zero: a height reads up to 0.25 m low below 512 m and up to 0.5 m low from 512 to 1,024 m (the map's highest point is 520 m).</li>
+      </ul>
+      <p><b>The steps are made by the model.</b> The drawing cuts the smooth surface every 10 m of height, like an architect's site model made of stacked card. Each 10 m step becomes a flat board, each cut a vertical wall, and every height is stretched 1.6× so the hills read clearly. A steep slope crosses many cuts in a short distance and turns into a dense staircase: at 30° the walls are 17 m apart, at 45° 10 m. On the flat city a board can be hundreds of metres wide.</p>
+      ${fig('mt-f-ground', 'A west–east section through Daimonji-yama (the 大). The elevation data the drawing is cut from, the 5 m laser survey the simulation reads (once it has loaded), and the steps drawn on screen, here in true metres. On screen the steps are also stretched 1.6×. Hover to read the heights.')}
+      <p><b>What the steps change.</b> Only the picture. A board stands for the top of its 10 m step, so on screen the ground is up to 10 m higher than it really is (16 m once stretched). Buildings, trees, masts and labels stand on the board under them. No loss, height or distance in the simulation is computed from the boards: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the survey.</p>`}
     </section>
 
     <section id="mt-antennas">
       <h2>Antennas: where the power goes</h2>
       <p>A sector antenna concentrates its power in one direction. The pattern used is the one 3GPP uses for system simulation (TR 36.814 Table A.2.1.1-2): horizontal and vertical cuts with a parabolic main lobe, combined and limited by the front-to-back ratio A<sub>m</sub>:</p>
       ${eq('A<sub>H</sub>(φ) = −min[12 (φ / φ<sub>3dB</sub>)², A<sub>m</sub>]<br>A<sub>V</sub>(θ) = −min[12 ((θ − θ<sub>tilt</sub>) / θ<sub>3dB</sub>)², SLA<sub>V</sub>]<br>A = −min[−(A<sub>H</sub> + A<sub>V</sub>), A<sub>m</sub>]', 'dB')}
-      <p>A real panel has φ<sub>3dB</sub> ≈ 65°. Here the azimuth is an estimate (±~25°) and the tilt a rule, so the pattern used is the one you would expect <i>on average</i> under that uncertainty: ${MODEL.bwH}° wide, the vertical beam ${MODEL.bwVScale}× the panel's, side lobes at −${MODEL.slaV} dB, front-to-back ${MODEL.ftb} dB. That softer pattern is what best reproduces where each cell was measured (§ Validation).</p>
+      <p>A real panel has φ<sub>3dB</sub> ≈ 65°. Here the azimuth is an estimate (±~25°) and the tilt a rule, so the pattern used is the one you would expect <i>on average</i> under that uncertainty: ${MODEL.bwH}° wide, the vertical beam ${MODEL.bwVScale}× the panel's, side lobes at −${MODEL.slaV} dB, front-to-back ${MODEL.ftb} dB. That softer pattern is what best reproduces where each cell was measured${J ? ' on the Kyoto model\'s map' : ''} (§ Validation).</p>
       <div class="mt-two">${fig('mt-f-polar', 'Horizontal pattern: a real 65° panel and the pattern used here (dB relative to the peak, rings every 10 dB).')}${fig('mt-f-vert', `Vertical pattern of ${esc(band.label)} (${band.bwV}° panel), tilted as an example sector.`)}</div>
-      <p><b>Height:</b> antennas are put on the tallest surveyed roof within 45 m of the mast + ${MODEL.hRoof} m, between ${MODEL.hMin} and ${MODEL.hMax} m above ground (central Kyoto limits buildings to 31 m); where there is no roof of 6 m, a ${MODEL.hTower} m tower. <b>Tilt:</b> the beam is aimed so that its upper half-power edge reaches the cell edge, taken as ${MODEL.edge} × the distance to the next mast:</p>
+      <p><b>Height:</b> antennas are put on the ${J ? 'tallest roof' : 'tallest surveyed roof'} within 45 m of the mast + ${MODEL.hRoof} m, between ${MODEL.hMin} and ${MODEL.hMax} m above ground${J ? '' : ' (central Kyoto limits buildings to 31 m)'}; where there is no roof of 6 m, a ${MODEL.hTower} m tower.${J ? jSingle() : ''} <b>Tilt:</b> the beam is aimed so that its upper half-power edge reaches the cell edge, taken as ${MODEL.edge} × the distance to the next mast:</p>
       ${eq('θ<sub>tilt</sub> = atan((h − 1.5) / r<sub>edge</sub>) + ' + MODEL.tiltBeam + ' · θ<sub>3dB</sub>', '(at most 14°)')}
       ${fig('mt-f-tilt', 'Downtilt: the beam centre meets the ground well inside the cell, the upper edge reaches the cell edge.')}
     </section>
@@ -150,7 +306,7 @@ function article() {
       <p>A real profile has many edges: hills, then roofs. Adding up their knife-edge losses overestimates; picking the worst one underestimates. The method ITU-R recommends for an automatic calculation over any profile (P.526-16 §4.5.1) replaces all of them by one equivalent edge: draw the line from each terminal to the highest point it can see (its horizon), and put a knife edge where the two lines meet, the <b>Bullington point</b>. If the direct line clears every point, the point with the largest ν is used instead. Then a correction tapers the transition from line of sight to trans-horizon:</p>
       ${eq('L<sub>b</sub> = L<sub>uc</sub> + [1 − exp(−L<sub>uc</sub> / 6)] · (10 + 0.02 d)', 'dB, d in km (eq. 57)')}
       <p>L<sub>uc</sub> = J(ν) of the Bullington point. The correction adds up to 10 dB once the path is well obstructed: the single equivalent edge would otherwise be too optimistic for real, rounded or multiple obstacles. Below, the construction on ${t ? 'the path you clicked' : 'an example path'}:</p>
-      ${fig('mt-f-bull', t ? 'The path from the serving antenna to the spot you clicked: ground, surveyed buildings, the first Fresnel zone and the Bullington construction over terrain + buildings.' : 'Click a spot on the map after a simulation to see its real profile here.')}
+      ${fig('mt-f-bull', t ? `The path from the serving antenna to the spot you clicked: ground, ${J ? 'buildings' : 'surveyed buildings'}, the first Fresnel zone and the Bullington construction over terrain + buildings.` : 'Click a spot on the map after a simulation to see its real profile here.')}
       <div id="mt-bull-num" class="mt-num"></div>
       <p>The simulation runs this twice per path: over the bare terrain (giving L<sub>terrain</sub>) and over terrain plus buildings (giving what the buildings add, next sections). The profile is sampled every 5 m near the receiver, every 20 m farther out over a grid that keeps the tallest roof of each 20 m cell.</p>
     </section>
@@ -167,12 +323,12 @@ function article() {
 
     <section id="mt-city">
       <h2>Buildings and streets</h2>
-      <p>The buildings are PLATEAU, the national 3D city model: 416,709 surveyed buildings in and around the map area with their measured heights, rasterised on a 5 m grid. Running the Bullington method over terrain + buildings gives the diffraction over the roofs, and the difference to the bare terrain is what the buildings add, E<sub>b</sub>.</p>
+      ${J ? jCity() : `<p>The buildings are PLATEAU, the national 3D city model: 416,709 surveyed buildings in and around the map area with their measured heights, rasterised on a 5 m grid. Running the Bullington method over terrain + buildings gives the diffraction over the roofs, and the difference to the bare terrain is what the buildings add, E<sub>b</sub>.</p>`}
       <p>Diffraction alone would put a street behind a building row in deep shadow. In a city, energy also arrives by reflection off facades and scattering, which a profile in one vertical plane cannot contain. Its level is taken from the 3GPP urban macro model (TR 38.901 Table 7.4.1-1), a fit to measurements in many cities, as an excess over free space:</p>
       ${eq("PL<sub>NLoS</sub> = max(PL<sub>LoS</sub>, 13.54 + 39.08 log<sub>10</sub> d<sub>3D</sub> + 20 log<sub>10</sub> f<sub>c</sub> − 0.6 (h<sub>UT</sub> − 1.5))<br>E<sub>s</sub> = PL<sub>NLoS</sub> − L<sub>fs</sub> + c", 'f<sub>c</sub> in GHz')}
-      <p>with c = ${fmt(MODEL.scatter)} dB (the standard's median; the validation cannot tell −6 to +3 dB apart). The two ways to the street add as powers:</p>
-      ${eq('L<sub>urban</sub> = −10 log<sub>10</sub>(10<sup>−E<sub>b</sub>/10</sup> + 10<sup>−E<sub>s</sub>/10</sup>)')}
-      <p>So in the open the buildings cost nothing, at a shadowing roof edge the diffraction rules, and deep in a street canyon the scattered energy sets a floor. Terrain shadows are not relieved this way: hills do not reflect much back into a valley.</p>
+      <p>with c = ${fmt(MODEL.scatter)} dB (the standard's median; the validation${J ? ' on the Kyoto model\'s map' : ''} cannot tell −6 to +3 dB apart). The two ways to the street add as powers:</p>
+      ${eq('L<sub>urban</sub> = −10 log<sub>10</sub>(10<sup>−max(E<sub>b</sub>, E<sub>bp</sub>)/10</sup> + 10<sup>−E<sub>s</sub>/10</sup>)')}<p>A building is not infinitely wide: the one that obstructs a path most also diffracts around its two sides (ITU-R P.526-16 §5.1). Its silhouette seen from above gives the corners, Deygout's method over them the loss round each side, and the terrain and buildings under each way round add theirs; the roof path and the two side paths add as powers. E<sub>b</sub> includes that.</p><p>E<sub>bp</sub> is the street-level breakpoint of a clear street (3GPP TR 38.901 UMa line of sight): beyond 4(h<sub>BS</sub> − 1)(h<sub>UT</sub> − 1)f/c the road's reflection makes the loss grow 40 dB per decade. It counts in built-up streets, and only what the terrain term does not already give.</p>
+      <p>So in the open the buildings cost nothing, at a shadowing roof edge the diffraction rules, and deep in a street canyon the scattered energy sets a floor. Relief below the roofs (a river bank, an embankment) is treated like a building's shadow: the scattered field fills it. Relief that also shadows the roofs (a ridge between the city and the antenna) shadows the scatterers too, so its loss stays outside the sum, as ITU-R P.2108 computes a path to the clutter height; behind it, the last roof before the receiver adds its own edge (ITU-R P.526-16 §4.3).</p>
       ${fig('mt-f-street', 'A street seen across. A profile in one vertical plane captures the diffraction over the roof edges; the energy reflected and scattered by facades comes from every direction and is taken from the 3GPP model instead.')}
       <div class="mt-two">${fig('mt-f-es', 'The scattering floor E<sub>s</sub>: the urban macro NLoS loss above free space.')}${fig('mt-f-comb', 'How the two combine: the urban loss for a building diffraction E<sub>b</sub>, with E<sub>s</sub> at 20 and 30 dB.')}</div>
       <div class="mt-cta"><button class="btn" data-show-mode="12">Show what limits the signal on the map</button></div>
@@ -180,14 +336,14 @@ function article() {
 
     <section id="mt-trees">
       <h2>Trees</h2>
-      <p>Where the direct ray passes through tree crowns (the map's 276,163 trees, crowns from 30% of the tree's height to its top, above any roof), Weissberger's model gives the loss for the depth of foliage d:</p>
+      <p>Where the direct ray passes through tree crowns (${J ? jTrees() : 'the map\'s 276,163 trees, crowns from 30% of the tree\'s height to its top, above any roof'}), Weissberger's model gives the loss for the depth of foliage d. Energy can also go over the crowns: the simulation also computes that path (Bullington with the crowns as an obstacle) and combines the two (a union, never more than 3 dB below the smaller loss), which is why the loss behind deep woodland levels off, as ITU-R P.833 says it does:</p>
       ${eq('L = 0.45 f<sup>0.284</sup> d &nbsp;(d < 14 m)<br>L = 1.33 f<sup>0.284</sup> d<sup>0.588</sup> &nbsp;(14 m ≤ d ≤ 400 m)', 'f in GHz, d in m')}
       ${fig('mt-f-trees', 'Foliage loss over the depth of crowns crossed.')}
     </section>
 
     <section id="mt-indoor">
       <h2>Indoors</h2>
-      <p>Where a building stands, the receiver is inside it, on the ground floor. Its own building is not an obstacle to diffract over: the signal goes through the outer wall. 3GPP TR 38.901 §7.4.3 gives the loss of materials and two building types: <b>traditional</b> (30% plain glass, 70% concrete) and <b>modern</b> (70% coated, infrared-reflecting glass, 30% concrete), plus 0.5 dB per metre inside:</p>
+      <p>Where a building stands, the receiver is inside it, on the ground floor. Its own building is never an obstacle to diffract over, however deep: the signal goes through the outer wall. 3GPP TR 38.901 §7.4.3 gives the loss of materials and two building types: <b>traditional</b> (30% plain glass, 70% concrete) and <b>modern</b> (70% coated, infrared-reflecting glass, 30% concrete), plus 0.5 dB per metre inside. Each part of the outdoor field enters once: the direct or diffracted field through the wall the path crosses (at any depth), the scattered street field through the nearest exterior wall (in any of 8 directions, up to 50 m):</p>
       ${eq('L<sub>BEL</sub> = 5 − 10 log<sub>10</sub>(Σ<sub>i</sub> p<sub>i</sub> 10<sup>−L<sub>i</sub>/10</sup>)<br>L<sub>glass</sub> = 2 + 0.2 f, &nbsp;L<sub>IRR</sub> = 23 + 0.3 f, &nbsp;L<sub>concrete</sub> = 5 + 4 f', 'f in GHz')}
       <p>At ${esc(band.label)}: ${f1(belLow)} dB traditional, ${f1(belHigh)} dB modern. Modern glass blocks almost everything, so the signal comes through the concrete.</p>
       ${fig('mt-f-bel', 'Building entry loss over frequency.')}
@@ -196,10 +352,10 @@ function article() {
     <section id="mt-grid">
       <h2>Every 10 m, on the GPU</h2>
       <p><b>One operator at a time.</b> Each operator has its own frequencies and its own masts, so a phone of one network never hears another's cells as interference: a run is one operator on one band, and the map shows nothing else (the caption at the top says which). The path panel compares the operators at a clicked spot instead, each traced for that spot alone.</p>
-      <p><b>Only what you look at.</b> The map is 14.6 × 12.2 km: 1,460 × 1,220 cells in 208 tiles of 96 × 96. A run computes the tiles under the camera's view first (with a margin), and more as you move; the whole map only on request, or for the traffic model, whose loads need every antenna's whole area. Finished runs stay in a cache, so going back to an operator or band shows it again without computing.</p>
-      <p><b>Each cell</b> is a pixel of a WebGL2 fragment shader that loops over the antennas that can reach it. For each 400 m square of the map the candidates are: the 40 nearest; then, up to ${96}, those with the best free-space signal anywhere in the square (the antenna pattern relaxed by the square's width); and every lone cell within 2.5 km (modelled as weak omni antennas, they rank low on paper but win where the strong ones are blocked). For each it computes the free-space bound first; antennas 30 dB below the best so far only add their bound − 25 dB to the interference. The others get the full path: the profile from the cell to the antenna (up to 512 samples), the terrain and building Bullington losses, the smooth-Earth term, the scattering floor, foliage, indoor loss. The pixel keeps the best and second-best cell, the total power of all cells (also weighted by load), how many others come within 6 and 3 dB, and the best cell's terrain, urban and foliage losses. Tiles are drawn a few per frame and read back to the CPU without stalling. On a laptop GPU (Radeon 780M) a view takes about 0.5–0.7 s, the whole map about 3 s.</p>
-      ${fig('mt-f-gpu', 'The run on screen, in 10 m cells (signal classes) and the tiles they are computed in: only those that have been in view (the rest are computed when you look there, or with Compute the whole map). For the spot you clicked, the antennas its cell considered.')}
-      ${ctx.path ? fig('mt-f-samp', 'Where the profile of your path is sampled: every 5 m on the fine grid near the receiver, where streets and facades decide; growing to 20 m on the coarse grid (the tallest roof of each 20 m cell) farther out.') : ''}
+      ${J ? jGrid() : `<p><b>Only what you look at.</b> The map is 14.6 × 12.2 km: 1,460 × 1,220 cells in 208 tiles of 96 × 96. A run computes the tiles under the camera's view first (with a margin), and more as you move; the whole map only on request, or for the traffic model, whose loads need every antenna's whole area. Finished runs stay in a cache, so going back to an operator or band shows it again without computing.</p>`}
+      <p><b>Each cell</b> is a pixel of a WebGL2 fragment shader that loops over the antennas that can reach it. For each 400 m square of the map the candidates are: the 40 nearest; then, up to ${96}, those with the best free-space signal anywhere in the square (the antenna pattern relaxed by the square's width); and every lone cell within 2.5 km (modelled as weak omni antennas, they rank low on paper but win where the strong ones are blocked). For each it computes the free-space bound first; antennas 30 dB below the best so far only add their bound − 25 dB to the interference. The others get the full path: the profile from the cell to the antenna (up to 512 samples), the terrain and building Bullington losses, the smooth-Earth term, the scattering floor, foliage, indoor loss. The pixel keeps the best and second-best cell, the total power of all cells (also weighted by load), how many others come within 6 and 3 dB, and the best cell's terrain, urban and foliage losses. Tiles are drawn a few per frame and read back to the CPU without stalling. ${J ? jTiming() : 'On a laptop GPU (Radeon 780M) a view takes about 0.5–0.7 s, the whole map about 3 s.'}</p>
+      ${fig('mt-f-gpu', `The run on screen, in 10 m cells (signal classes) and the tiles they are computed in: only those that have been in view (the rest are computed when you look there, or with Compute ${J ? J.areaName : 'the whole map'}). For the spot you clicked, the antennas its cell considered.`)}
+      ${ctx.path ? fig('mt-f-samp', 'Where the profile of your path is sampled: every 5 m on the fine grid near the receiver, where streets and facades decide; growing to 20 m on the coarse grid (the tallest roof of each 20 m cell) farther out, and re-sampled every 5 m wherever that bound could reach the ray, so a street stays open.') : ''}
       <p>The same computation exists on the CPU for single paths (the link budget readout and the figures here). The validation section checks the two against each other on the run you have on screen.</p>
     </section>
 
@@ -239,7 +395,7 @@ function article() {
 
     <section id="mt-traffic">
       <h2>Traffic and load</h2>
-      <p>How busy a cell is follows where people are. PLATEAU gives each building's use and floor area; per 50 m: homes, business, schools and hospitals, industry. People present = floor area × a density (1 resident per ${(1 / TRAFFIC.density[0]).toFixed(0)} m² of home, which gives Kyoto's population; the others so that the daytime population is ~1.1 × the night's, Kyoto's ratio) × the share present at that hour. Each person moves data by a weekday curve that peaks at lunch and late in the evening.</p>
+      ${J ? jTraffic() : `<p>How busy a cell is follows where people are. PLATEAU gives each building's use and floor area; per 50 m: homes, business, schools and hospitals, industry. People present = floor area × a density (1 resident per ${(1 / TRAFFIC.density[0]).toFixed(0)} m² of home, which gives Kyoto's population; the others so that the daytime population is ~1.1 × the night's, Kyoto's ratio) × the share present at that hour. Each person moves data by a weekday curve that peaks at lunch and late in the evening.</p>`}
       ${fig('mt-f-hours', 'Share of each kind of building occupied, and mobile data per person, by hour (weekday).')}
       <p>A first pass shows which antenna serves each cell; each antenna sums the traffic in its area, each cell weighted by 1 / spectral efficiency (an edge user needs more resource blocks per megabit). The load is relative, since absolute traffic and the operators' spectrum per site are unknown: the median antenna is ${Math.round(TRAFFIC.peak * 100)}% busy at its own busiest hour, and busier antennas more, growing with the square root of their peak traffic (operators add capacity where traffic is):</p>
       ${eq('ρ<sub>j</sub>(h) = ' + TRAFFIC.peak + ' · (x<sub>j</sub>(h) / x<sub>j,peak</sub>) · (x<sub>j,peak</sub> / median)<sup>' + TRAFFIC.spread + '</sup>', `between ${TRAFFIC.floor} and 1`)}
@@ -249,22 +405,22 @@ function article() {
     <section id="mt-validation">
       <h2>Validation</h2>
       <p>There are no signal-strength readings in the data, so absolute levels cannot be checked without a drive test (import one in the panel; it fits a correction a + b log<sub>10</sub> d by least squares, cross-validated). What can be checked is geometry: a measured cell centre is where that cell was serving phones, so the simulated dominant site around it (±40 m) should be that cell's own mast. The plain guess to beat is "the nearest mast serves".</p>
-      ${fig('mt-f-valid', 'Share of measured cell centres where the simulated dominant site is the cell\'s own mast, 2.1 GHz, against the nearest-mast guess.')}
+      ${fig('mt-f-valid', `Share of measured cell centres where the simulated dominant site is the cell's own mast, 2.1 GHz, against the nearest-mast guess.${J ? ` Measured on the Kyoto model's map (14.6 × 12.2 km), where the model was tuned, with the model as it is now; not on this area: after a whole-network run, the panel gives this check for the part of the area computed.${J.A?.fitted ? ' In networks this dense (measured in central Tokyo) it scored below the nearest-mast guess for three operators (§ What it cannot know).' : ''}` : ''}`)}
       <h3>Check it yourself: the map against the formulas</h3>
       <p>Every number on the map comes from the GPU shader; the figures on this page and the radio path panel come from the CPU, with the same formulas written once more in JavaScript (src/rf/physics.js, src/rf/path.js). If the two were not the same computation, they would disagree. This picks 80 random cells of the run on screen, traces each again on the CPU, and replays the GPU's choice of the best server:</p>
       <div class="mt-cta"><button class="btn primary mt-check">Check 80 random cells</button></div>
       ${fig('mt-f-check', 'Difference between the CPU trace and the GPU value per cell (dB).')}
-      <p>The test is not independent (the masts were placed from the same measurements), so it shows that the propagation is consistent with the network's geometry, not that its dBm are right. The parameters chosen this way are the softer antenna pattern and the −${-MODEL.single} dB for cells seen alone; the scattering offset could not be pinned down and stays at the 3GPP median.</p>
+      <p>The test is not independent (the masts were placed from the same measurements), so it shows that the propagation is consistent with the network's geometry, not that its dBm are right. The parameters chosen this way are the softer antenna pattern and the −${-MODEL.single} dB for cells seen alone; the scattering offset could not be pinned down and stays at the 3GPP median.${J ? ' Both were chosen on the Kyoto model\'s map and are used here unchanged.' : ''}</p>
     </section>
 
     <section id="mt-limits">
       <h2>What it cannot know</h2>
       <ul>
-        <li><b>The network is incomplete.</b> Only cells that contributors happened to see are in the data; real masts are more, so coverage is underestimated, most for docomo and au.</li>
+        ${J ? jLimits() : `<li><b>The network is incomplete.</b> Only cells that contributors happened to see are in the data; real masts are more, so coverage is underestimated, most for docomo and au.</li>
         <li><b>Bands per mast</b> are unknown: "2.1 GHz" means "if every mast carried it". 5G at 3.7 / 4.5 GHz is on few masts.</li>
         <li><b>Antennas are estimates</b>: azimuths ±~25°, heights and tilts from rules, powers typical.</li>
         <li><b>One vertical plane per path.</b> Reflections and street-canyon guiding are a statistical floor, not traced; roofs are flat (PLATEAU LOD1).</li>
-        <li><b>Medians</b>, with an assumed spread, until a drive test measures it. Traffic is relative and from assumed weekday curves: no tourists, stations or festivals.</li>
+        <li><b>Medians</b>, with an assumed spread, until a drive test measures it. Traffic is relative and from assumed weekday curves: no tourists, stations or festivals.</li>`}
       </ul>
     </section>
 
@@ -283,7 +439,7 @@ function article() {
         <li>3GPP TR 36.814 V9, Table A.2.1.1-2: antenna pattern. TR 36.942 Annex A: attenuated Shannon bound.</li>
         <li>3GPP TS 36.213 Table 7.2.3-1/-2 (CQI), TS 36.214 (RSRP, RSRQ), TS 36.101 (UE power class).</li>
         <li>M. A. Weissberger, An initial critical summary of models for predicting the attenuation of radio waves by trees, ESD-TR-81-101 (1982).</li>
-        <li>Data: OpenCelliD (CC BY-SA 4.0); PLATEAU, MLIT 3D city model, Kyoto City 2025; GSI 5 m elevation (DEM5A); OpenStreetMap (trees, map).</li>
+        ${J ? jSources() : '<li>Data: OpenCelliD (CC BY-SA 4.0); PLATEAU, MLIT 3D city model, Kyoto City 2025; GSI 5 m elevation (DEM5A); OpenStreetMap (trees, map).</li>'}
       </ul>
     </section>
     </article>
@@ -296,29 +452,34 @@ function draw() {
   const cov = ctx.cov, band = BANDS[cov?.state === 'done' ? cov.params.band : 'b1'];
 
   // pipeline
-  $('mt-f-pipeline').innerHTML = svg(720, 120, (() => {
-    const steps = [['Cell reports', 'OpenCelliD'], ['Masts, antennas', 'numbering, geometry'], ['Link budget', 'power, gain, pattern'], ['Path per 10 m', 'terrain, buildings'], ['Best cell', 'interference, load'], ['Maps', 'RSRP, SINR, speed…']];
-    const w = 108, gap = 14;
-    return steps.map(([a, b], i) => {
-      const x = i * (w + gap);
-      return `<rect class="mt-box" x="${x}" y="30" width="${w}" height="58" rx="8"/><text class="viz-row" x="${x + w / 2}" y="55" text-anchor="middle">${esc(a)}</text><text class="viz-rowsub" x="${x + w / 2}" y="71" text-anchor="middle">${esc(b)}</text>${i < steps.length - 1 ? `<path class="mt-arrow" d="M${x + w + 2},59 L${x + w + gap - 3},59"/>` : ''}`;
-    }).join('') + `<text class="viz-tick" x="${(w * 2 + gap) / 2}" y="18" text-anchor="middle">once, when building the data</text><text class="viz-tick" x="${2 * (w + gap) + (4 * w + 3 * gap) / 2}" y="18" text-anchor="middle">in the browser, on the GPU</text>`;
-  })(), 'Pipeline');
+  safe(() => {
+    $('mt-f-pipeline').innerHTML = svg(720, 120, (() => {
+      const steps = [['Cell reports', 'OpenCelliD'], ['Masts, antennas', 'numbering, geometry'], ['Link budget', 'power, gain, pattern'], ['Path per 10 m', 'terrain, buildings'], ['Best cell', 'interference, load'], ['Maps', 'RSRP, SINR, speed…']];
+      const w = 108, gap = 14;
+      return steps.map(([a, b], i) => {
+        const x = i * (w + gap);
+        return `<rect class="mt-box" x="${x}" y="30" width="${w}" height="58" rx="8"/><text class="viz-row" x="${x + w / 2}" y="55" text-anchor="middle">${esc(a)}</text><text class="viz-rowsub" x="${x + w / 2}" y="71" text-anchor="middle">${esc(b)}</text>${i < steps.length - 1 ? `<path class="mt-arrow" d="M${x + w + 2},59 L${x + w + gap - 3},59"/>` : ''}`;
+      }).join('') + `<text class="viz-tick" x="${(w * 2 + gap) / 2}" y="18" text-anchor="middle">once, when building the data</text><text class="viz-tick" x="${2 * (w + gap) + (4 * w + 3 * gap) / 2}" y="18" text-anchor="middle">in the browser, on the GPU</text>`;
+    })(), 'Pipeline');
+  });
 
   // a reconstructed site, how the inputs are built, your spot step by step
-  drawSite($('mt-f-site'));
-  drawBuild($('mt-f-build'));
-  drawSpot($);
-  drawStreet($('mt-f-street'));
-  drawGpu($('mt-f-gpu'));
-  if (ctx.path) {
-    profileChart($('mt-f-samp'), ctx.path, { w: 720, h: 240, samples: true });
-    profileChart($('mt-f-smooth'), ctx.path, { w: 720, h: 220, layer: 'terrain', smooth: true });
-  }
-  $('mt-f-check').innerHTML = '<p class="mt-empty">Press the button above.</p>';
+  safe(() => drawSite($('mt-f-site')));
+  safe(() => drawGround($('mt-f-ground')));
+  safe(() => drawBuild($('mt-f-build')));
+  safe(() => drawSpot($));
+  safe(() => drawStreet($('mt-f-street')));
+  safe(() => drawGpu($('mt-f-gpu')));
+  safe(() => {
+    if (ctx.path) {
+      profileChart($('mt-f-samp'), ctx.path, { w: 720, h: 240, samples: true });
+      profileChart($('mt-f-smooth'), ctx.path, { w: 720, h: 220, layer: 'terrain', smooth: true });
+    }
+  });
+  safe(() => { $('mt-f-check').innerHTML = '<p class="mt-empty">Press the button above.</p>'; });
 
   // antenna patterns
-  {
+  safe(() => {
     const R = 120, cx = 150, cy = 140, floor = -30;
     const rad = (db) => (R * (Math.max(db, floor) - floor)) / -floor;
     const curve = (bw, am) => range(-180, 180, 181).map((a) => { const g = P.antennaPattern(Math.abs(a), 0, { bwH: bw, am }).a; const r = rad(g); const t = (a * Math.PI) / 180; return `${(cx + r * Math.sin(t)).toFixed(1)},${(cy - r * Math.cos(t)).toFixed(1)}`; }).join(' ');
@@ -330,9 +491,9 @@ function draw() {
       { name: `Panel ${band.bwV}°`, slot: 1, pts: range(-20, 40, 241).map((th) => [th, P.antennaPattern(0, th - tilt, { bwV: band.bwV, slaV: 20 }).a]) },
       { name: `Used ${bwV.toFixed(0)}°`, slot: 2, pts: range(-20, 40, 241).map((th) => [th, P.antennaPattern(0, th - tilt, { bwV, slaV: MODEL.slaV }).a]) },
     ], { w: 360, h: 230, y: [-25, 1], xLabel: 'degrees below the horizon', yLabel: 'dB', markers: [{ x: tilt, y: 0, label: `tilt ${tilt}°` }], readout: (x) => `<b>${x.toFixed(1)}°</b> below the horizon` });
-  }
+  });
   // tilt geometry
-  {
+  safe(() => {
     const h = 30, tilt = 8, bw = 11, edge = 0.6 * 600;
     const W = 700, H = 170, X = (d) => 40 + (d / 520) * (W - 80), Y = (z) => H - 30 - z * 3.2;
     const ray = (deg) => { const d = h / Math.tan((deg * Math.PI) / 180); return Math.min(d, 520); };
@@ -343,80 +504,94 @@ function draw() {
       <circle class="viz-dot" cx="${X(centre)}" cy="${Y(0)}" r="4" style="fill:var(--viz-ink)"/><text class="viz-note" x="${X(centre)}" y="${Y(0) + 18}" text-anchor="middle">beam centre, ${Math.round(centre)} m</text>
       <circle class="viz-dot" cx="${X(Math.min(upper, 515))}" cy="${Y(Math.max(0, h - upper * Math.tan(((tilt - bw / 2) * Math.PI) / 180)))}" r="4" style="fill:var(--viz-2)"/><text class="viz-note" x="${X(Math.min(upper, 505))}" y="${Y(0) - 8}" text-anchor="end">upper −3 dB edge: cell edge ${Math.round(edge)} m</text>
       <text class="viz-note" x="${X(0) + 8}" y="${Y(h) - 6}">${h} m, tilt ${tilt}°, beam ${bw}°</text>`, 'Downtilt geometry');
-  }
+  });
 
   // free space
-  lineChart($('mt-f-fspl'), CMP.map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: logRange(10, 10000, 60).map((d) => [d, P.fspl(d, BANDS[k].f)]) })),
-    { log: true, x: [10, 10000], y: [40, 130], xFmt: (v) => (v >= 1000 ? `${v / 1000} km` : `${v} m`), xLabel: 'distance', yLabel: 'loss, dB', readout: (d) => `<b>${km(d)}</b><br>${CMP.map(([k]) => `${BANDS[k].label}: ${P.fspl(d, BANDS[k].f).toFixed(1)} dB`).join('<br>')}` });
+  safe(() => {
+    lineChart($('mt-f-fspl'), CMP.map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: logRange(10, 10000, 60).map((d) => [d, P.fspl(d, BANDS[k].f)]) })),
+      { log: true, x: [10, 10000], y: [40, 130], xFmt: (v) => (v >= 1000 ? `${v / 1000} km` : `${v} m`), xLabel: 'distance', yLabel: 'loss, dB', readout: (d) => `<b>${km(d)}</b><br>${CMP.map(([k]) => `${BANDS[k].label}: ${P.fspl(d, BANDS[k].f).toFixed(1)} dB`).join('<br>')}` });
+  });
 
   // Fresnel zone (interactive)
-  const fz = () => {
-    const f = +$('mt-fz-f').value, d = +$('mt-fz-d').value, lam = P.lambda(f), r = P.fresnelRadius(d / 2, d / 2, lam);
-    $('mt-fz-fo').textContent = `${f} MHz`; $('mt-fz-do').textContent = km(d);
-    const W = 700, H = 170, sx = (W - 80) / d, rv = Math.min(60, r * 4);
-    let pts = '', pts2 = '';
-    for (const x of range(0, d, 60)) { const rr = (P.fresnelRadius(Math.max(x, 0.01), Math.max(d - x, 0.01), lam) / r) * rv; pts += `${(40 + x * sx).toFixed(1)},${(85 - rr).toFixed(1)} `; pts2 = `${(40 + x * sx).toFixed(1)},${(85 + rr).toFixed(1)} ` + pts2; }
-    $('mt-f-fresnel').innerHTML = svg(W, H, `<polygon class="viz-fresnel" points="${pts}${pts2}"/><line class="viz-ray viz-ray-los" x1="40" y1="85" x2="${W - 40}" y2="85"/><path class="viz-term" d="M35,95 L40,82 L45,95 Z"/><circle class="viz-dot" cx="${W - 40}" cy="85" r="4.5" style="fill:var(--viz-ink)"/>
+  safe(() => {
+    const fz = () => {
+      const f = +$('mt-fz-f').value, d = +$('mt-fz-d').value, lam = P.lambda(f), r = P.fresnelRadius(d / 2, d / 2, lam);
+      $('mt-fz-fo').textContent = `${f} MHz`; $('mt-fz-do').textContent = km(d);
+      const W = 700, H = 170, sx = (W - 80) / d, rv = Math.min(60, r * 4);
+      let pts = '', pts2 = '';
+      for (const x of range(0, d, 60)) { const rr = (P.fresnelRadius(Math.max(x, 0.01), Math.max(d - x, 0.01), lam) / r) * rv; pts += `${(40 + x * sx).toFixed(1)},${(85 - rr).toFixed(1)} `; pts2 = `${(40 + x * sx).toFixed(1)},${(85 + rr).toFixed(1)} ` + pts2; }
+      $('mt-f-fresnel').innerHTML = svg(W, H, `<polygon class="viz-fresnel" points="${pts}${pts2}"/><line class="viz-ray viz-ray-los" x1="40" y1="85" x2="${W - 40}" y2="85"/><path class="viz-term" d="M35,95 L40,82 L45,95 Z"/><circle class="viz-dot" cx="${W - 40}" cy="85" r="4.5" style="fill:var(--viz-ink)"/>
       <line class="viz-horizon" x1="${W / 2}" y1="${85 - rv}" x2="${W / 2}" y2="85"/><text class="viz-note" x="${W / 2 + 8}" y="${85 - rv / 2}">R₁ = ${r.toFixed(1)} m at the middle</text>
       <text class="viz-tick" x="40" y="${H - 8}">antenna</text><text class="viz-tick" x="${W - 40}" y="${H - 8}" text-anchor="end">receiver, ${km(d)} · λ = ${(lam * 100).toFixed(1)} cm (heights × ${(rv / r).toFixed(1)})</text>`, 'First Fresnel zone');
-  };
-  $('mt-fz-f').oninput = $('mt-fz-d').oninput = fz; fz();
+    };
+    $('mt-fz-f').oninput = $('mt-fz-d').oninput = fz; fz();
+  });
 
   // knife edge (interactive) and J(ν)
-  const jnu = (hv) => {
-    const d1 = 600, d2 = 400, lam = P.lambda(band.f), v = P.fresnelNu(hv, d1, d2, lam), J = P.knifeEdge(v);
-    $('mt-ke-ho').textContent = `${fmt(hv, 1)} m → ν = ${fmt(v, 2)}, ${J.toFixed(1)} dB`;
-    const W = 360, H = 200, X = (x) => 20 + (x / 1000) * (W - 40), Y = (z) => 120 - z * 2.2;
-    const r1 = P.fresnelRadius(d1, d2, lam);
-    let fzp = '', fzq = '';
-    for (const x of range(0, 1000, 40)) { const rr = P.fresnelRadius(Math.max(x, 0.01), Math.max(1000 - x, 0.01), lam); fzp += `${X(x).toFixed(1)},${Y(rr).toFixed(1)} `; fzq = `${X(x).toFixed(1)},${Y(-rr).toFixed(1)} ` + fzq; }
-    $('mt-f-knife').innerHTML = svg(W, H, `<polygon class="viz-fresnel" points="${fzp}${fzq}"/><line class="viz-ray viz-ray-${hv > 0 ? 'buildings' : 'los'}" x1="${X(0)}" y1="${Y(0)}" x2="${X(1000)}" y2="${Y(0)}"/>
+  safe(() => {
+    const jnu = (hv) => {
+      const d1 = 600, d2 = 400, lam = P.lambda(band.f), v = P.fresnelNu(hv, d1, d2, lam), J = P.knifeEdge(v);
+      $('mt-ke-ho').textContent = `${fmt(hv, 1)} m → ν = ${fmt(v, 2)}, ${J.toFixed(1)} dB`;
+      const W = 360, H = 200, X = (x) => 20 + (x / 1000) * (W - 40), Y = (z) => 120 - z * 2.2;
+      const r1 = P.fresnelRadius(d1, d2, lam);
+      let fzp = '', fzq = '';
+      for (const x of range(0, 1000, 40)) { const rr = P.fresnelRadius(Math.max(x, 0.01), Math.max(1000 - x, 0.01), lam); fzp += `${X(x).toFixed(1)},${Y(rr).toFixed(1)} `; fzq = `${X(x).toFixed(1)},${Y(-rr).toFixed(1)} ` + fzq; }
+      $('mt-f-knife').innerHTML = svg(W, H, `<polygon class="viz-fresnel" points="${fzp}${fzq}"/><line class="viz-ray viz-ray-${hv > 0 ? 'buildings' : 'los'}" x1="${X(0)}" y1="${Y(0)}" x2="${X(1000)}" y2="${Y(0)}"/>
       <path class="viz-building" d="M${X(d1) - 3},${H - 10} L${X(d1) - 3},${Y(hv)} L${X(d1) + 3},${Y(hv)} L${X(d1) + 3},${H - 10} Z"/>
       <text class="viz-note" x="${X(d1) + 8}" y="${Y(hv) - 4}">h = ${fmt(hv, 1)} m</text><text class="viz-tick" x="${X(0)}" y="${H - 2}">antenna, ${d1} m</text><text class="viz-tick" x="${X(1000)}" y="${H - 2}" text-anchor="end">${d2} m, receiver · R₁ = ${r1.toFixed(1)} m</text>`, 'Knife edge');
-    lineChart($('mt-f-jnu'), [{ name: 'J(ν)', slot: 1, pts: range(-3, 10, 131).map((x) => [x, P.knifeEdge(x)]) }], { w: 360, h: 200, x: [-3, 10], y: [0, 35], xLabel: 'ν', yLabel: 'dB', markers: [{ x: Math.max(-3, Math.min(10, v)), y: P.knifeEdge(Math.max(-3, Math.min(10, v))), label: `${J.toFixed(1)} dB` }], readout: (x) => `ν = <b>${x.toFixed(2)}</b>: ${P.knifeEdge(x).toFixed(1)} dB` });
-  };
-  $('mt-ke-h').oninput = () => jnu(+$('mt-ke-h').value); jnu(+$('mt-ke-h').value);
+      lineChart($('mt-f-jnu'), [{ name: 'J(ν)', slot: 1, pts: range(-3, 10, 131).map((x) => [x, P.knifeEdge(x)]) }], { w: 360, h: 200, x: [-3, 10], y: [0, 35], xLabel: 'ν', yLabel: 'dB', markers: [{ x: Math.max(-3, Math.min(10, v)), y: P.knifeEdge(Math.max(-3, Math.min(10, v))), label: `${J.toFixed(1)} dB` }], readout: (x) => `ν = <b>${x.toFixed(2)}</b>: ${P.knifeEdge(x).toFixed(1)} dB` });
+    };
+    $('mt-ke-h').oninput = () => jnu(+$('mt-ke-h').value); jnu(+$('mt-ke-h').value);
+  });
 
   // Bullington on a real path
-  if (ctx.path) {
-    const t = ctx.path;
-    profileChart($('mt-f-bull'), t, { w: 720, h: 260 });
-    const B = t.dsm, T = t.terrain;
-    $('mt-bull-num').innerHTML = `<table class="mt-table"><tbody>
+  safe(() => {
+    if (ctx.path) {
+      const t = ctx.path;
+      profileChart($('mt-f-bull'), t, { w: 720, h: 260 });
+      const B = t.dsm, T = t.terrain;
+      $('mt-bull-num').innerHTML = `<table class="mt-table"><tbody>
       <tr><td>Terrain alone</td><td>${T.ba.los ? `line of sight, largest ν ${T.ba.point ? fmt(T.ba.point.v, 2) : '–'}` : `Bullington point ν ${fmt(T.ba.point.v, 2)}`}</td><td>L<sub>ba</sub> ${T.Lba.toFixed(1)} dB</td></tr>
       <tr><td>Smooth Earth</td><td>terminals ${T.smooth.htsp.toFixed(1)} m and ${T.smooth.hrsp.toFixed(1)} m above the fitted surface</td><td>L<sub>sph</sub> ${T.Lsph.toFixed(1)}, L<sub>bs</sub> ${T.Lbs.toFixed(1)} dB</td></tr>
       <tr><td>Terrain + buildings</td><td>${B.los ? `line of sight, largest ν ${B.point ? fmt(B.point.v, 2) : '–'}` : `Bullington point ν ${fmt(B.point.v, 2)}`}: J(ν) ${B.Luc.toFixed(1)} dB + taper ${(B.Lb - B.Luc).toFixed(1)} dB</td><td>L<sub>b</sub> ${B.Lb.toFixed(1)} dB</td></tr>
       <tr><td>What buildings add</td><td>E<sub>b</sub> ${t.Eb.toFixed(1)} dB against the scattering floor E<sub>s</sub> ${t.Es.toFixed(1)} dB</td><td>L<sub>urban</sub> ${t.Eu.toFixed(1)} dB</td></tr>
       <tr><td>Result</td><td>free space ${t.fspl.toFixed(1)} + terrain ${T.L.toFixed(1)} + urban ${t.Eu.toFixed(1)} + trees ${t.foliage.L.toFixed(1)}${t.indoor ? ` + indoors ${(t.bel + t.Lin).toFixed(1)}` : ''}</td><td>RSRP ${fmt(t.rsrp, 1)} dBm</td></tr></tbody></table>`;
-  } else $('mt-f-bull').innerHTML = '<p class="mt-empty">No path yet: run a simulation and click the ground.</p>';
+    } else $('mt-f-bull').innerHTML = '<p class="mt-empty">No path yet: run a simulation and click the ground.</p>';
+  });
 
   // spherical Earth
-  lineChart($('mt-f-sph'), CMP.slice(0, 2).map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: range(500, 20000, 80).map((d) => [d / 1000, P.sphericalEarth(d, 25, 1.5, BANDS[k].f)]) })),
-    { x: [0.5, 20], y: [0, Math.max(5, ...range(500, 20000, 40).map((d) => P.sphericalEarth(d, 25, 1.5, 773)))], xLabel: 'km', yLabel: 'dB', readout: (d) => `<b>${d.toFixed(1)} km</b>: ${CMP.slice(0, 2).map(([k]) => `${BANDS[k].label} ${P.sphericalEarth(d * 1000, 25, 1.5, BANDS[k].f).toFixed(1)} dB`).join(', ')}` });
+  safe(() => {
+    lineChart($('mt-f-sph'), CMP.slice(0, 2).map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: range(500, 20000, 80).map((d) => [d / 1000, P.sphericalEarth(d, 25, 1.5, BANDS[k].f)]) })),
+      { x: [0.5, 20], y: [0, Math.max(5, ...range(500, 20000, 40).map((d) => P.sphericalEarth(d, 25, 1.5, 773)))], xLabel: 'km', yLabel: 'dB', readout: (d) => `<b>${d.toFixed(1)} km</b>: ${CMP.slice(0, 2).map(([k]) => `${BANDS[k].label} ${P.sphericalEarth(d * 1000, 25, 1.5, BANDS[k].f).toFixed(1)} dB`).join(', ')}` });
+  });
 
   // the urban floor and the combination
-  lineChart($('mt-f-es'), CMP.map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: logRange(20, 5000, 60).map((d) => [d, P.umaNlos(Math.hypot(d, 23.5), BANDS[k].f / 1000, 25, 1.5) - P.fspl(Math.hypot(d, 23.5), BANDS[k].f)]) })),
-    { w: 360, h: 230, log: true, x: [20, 5000], y: [0, 50], xFmt: (v) => (v >= 1000 ? `${v / 1000} km` : `${v} m`), xLabel: 'distance', yLabel: 'E_s, dB', readout: (d) => `<b>${km(d)}</b><br>${CMP.map(([k]) => `${BANDS[k].label}: ${(P.umaNlos(Math.hypot(d, 23.5), BANDS[k].f / 1000, 25, 1.5) - P.fspl(Math.hypot(d, 23.5), BANDS[k].f)).toFixed(1)} dB`).join('<br>')}` });
-  const comb = (eb, es) => -10 * lg(10 ** (-eb / 10) + 10 ** (-es / 10));
-  lineChart($('mt-f-comb'), [{ name: 'E_s 20 dB', slot: 1, pts: range(0, 60, 61).map((x) => [x, comb(x, 20)]) }, { name: 'E_s 30 dB', slot: 2, pts: range(0, 60, 61).map((x) => [x, comb(x, 30)]) }],
-    { w: 360, h: 230, x: [0, 60], y: [0, 35], xLabel: 'building diffraction E_b, dB', yLabel: 'L_urban, dB', readout: (x) => `E<sub>b</sub> <b>${x.toFixed(0)} dB</b>: ${comb(x, 20).toFixed(1)} / ${comb(x, 30).toFixed(1)} dB` });
+  safe(() => {
+    lineChart($('mt-f-es'), CMP.map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: logRange(20, 5000, 60).map((d) => [d, P.umaNlos(Math.hypot(d, 23.5), BANDS[k].f / 1000, 25, 1.5) - P.fspl(Math.hypot(d, 23.5), BANDS[k].f)]) })),
+      { w: 360, h: 230, log: true, x: [20, 5000], y: [0, 50], xFmt: (v) => (v >= 1000 ? `${v / 1000} km` : `${v} m`), xLabel: 'distance', yLabel: 'E_s, dB', readout: (d) => `<b>${km(d)}</b><br>${CMP.map(([k]) => `${BANDS[k].label}: ${(P.umaNlos(Math.hypot(d, 23.5), BANDS[k].f / 1000, 25, 1.5) - P.fspl(Math.hypot(d, 23.5), BANDS[k].f)).toFixed(1)} dB`).join('<br>')}` });
+    const comb = (eb, es) => -10 * lg(10 ** (-eb / 10) + 10 ** (-es / 10));
+    lineChart($('mt-f-comb'), [{ name: 'E_s 20 dB', slot: 1, pts: range(0, 60, 61).map((x) => [x, comb(x, 20)]) }, { name: 'E_s 30 dB', slot: 2, pts: range(0, 60, 61).map((x) => [x, comb(x, 30)]) }],
+      { w: 360, h: 230, x: [0, 60], y: [0, 35], xLabel: 'building diffraction E_b, dB', yLabel: 'L_urban, dB', readout: (x) => `E<sub>b</sub> <b>${x.toFixed(0)} dB</b>: ${comb(x, 20).toFixed(1)} / ${comb(x, 30).toFixed(1)} dB` });
+  });
 
   // trees, indoor
-  lineChart($('mt-f-trees'), [['b19', 1], ['b1', 2], ['n78', 3]].map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: range(0, 200, 101).map((d) => [d, P.foliage(d, BANDS[k].f / 1000)]) })),
-    { x: [0, 200], y: [0, 40], xLabel: 'm of crowns crossed', yLabel: 'dB', readout: (d) => `<b>${d.toFixed(0)} m</b>: ${[['b19'], ['b1'], ['n78']].map(([k]) => `${BANDS[k].label} ${P.foliage(d, BANDS[k].f / 1000).toFixed(1)} dB`).join(', ')}` });
-  lineChart($('mt-f-bel'), [{ name: 'Traditional', slot: 1, pts: range(0.5, 6, 56).map((f) => [f, P.buildingEntryLoss(f, 'low')]) }, { name: 'Modern glass', slot: 2, pts: range(0.5, 6, 56).map((f) => [f, P.buildingEntryLoss(f, 'high')]) }],
-    { x: [0.5, 6], y: [0, 40], xLabel: 'GHz', yLabel: 'dB', markers: [{ x: band.f / 1000, y: P.buildingEntryLoss(band.f / 1000, 'low'), label: band.label }], readout: (f) => `<b>${f.toFixed(2)} GHz</b>: ${P.buildingEntryLoss(f, 'low').toFixed(1)} / ${P.buildingEntryLoss(f, 'high').toFixed(1)} dB` });
+  safe(() => {
+    lineChart($('mt-f-trees'), [['b19', 1], ['b1', 2], ['n78', 3]].map(([k, slot]) => ({ name: BANDS[k].label, slot, pts: range(0, 200, 101).map((d) => [d, P.foliage(d, BANDS[k].f / 1000)]) })),
+      { x: [0, 200], y: [0, 40], xLabel: 'm of crowns crossed', yLabel: 'dB', readout: (d) => `<b>${d.toFixed(0)} m</b>: ${[['b19'], ['b1'], ['n78']].map(([k]) => `${BANDS[k].label} ${P.foliage(d, BANDS[k].f / 1000).toFixed(1)} dB`).join(', ')}` });
+    lineChart($('mt-f-bel'), [{ name: 'Traditional', slot: 1, pts: range(0.5, 6, 56).map((f) => [f, P.buildingEntryLoss(f, 'low')]) }, { name: 'Modern glass', slot: 2, pts: range(0.5, 6, 56).map((f) => [f, P.buildingEntryLoss(f, 'high')]) }],
+      { x: [0.5, 6], y: [0, 40], xLabel: 'GHz', yLabel: 'dB', markers: [{ x: band.f / 1000, y: P.buildingEntryLoss(band.f / 1000, 'low'), label: band.label }], readout: (f) => `<b>${f.toFixed(2)} GHz</b>: ${P.buildingEntryLoss(f, 'low').toFixed(1)} / ${P.buildingEntryLoss(f, 'high').toFixed(1)} dB` });
+  });
 
   // resource block
-  {
+  safe(() => {
     const W = 700, H = 120, cw = 44, x0 = 30;
     const rs = new Set([0, 3, 6, 9]);
     let cells = '';
     for (let i = 0; i < 12; i++) cells += `<rect class="${rs.has(i) ? 'mt-re-rs' : 'mt-re'}" x="${x0 + i * (cw + 4)}" y="30" width="${cw}" height="40" rx="4"/><text class="${rs.has(i) ? 'mt-re-t' : 'viz-rowsub'}" x="${x0 + i * (cw + 4) + cw / 2}" y="54" text-anchor="middle">${rs.has(i) ? 'RS' : 'data'}</text>`;
     $('mt-f-rb').innerHTML = svg(W, H, `${cells}<text class="viz-tick" x="${x0}" y="20">12 subcarriers × 15 kHz on one OFDM symbol with reference signals (two antenna ports)</text><text class="viz-note" x="${x0}" y="96">RSRP: the power of one RS element</text><text class="viz-note" x="${x0 + 330}" y="96">RSSI: all 12, from every cell, data busy by the load, + noise</text>`, 'Resource block');
-  }
+  });
   // spectral efficiency
-  {
+  safe(() => {
     const sh = (x) => Math.log2(1 + 10 ** (x / 10));
     const steps = [];
     for (const row of P.CQI1) steps.push([row[4], row[3]]);
@@ -428,80 +603,91 @@ function draw() {
       { name: 'Used here', slot: 2, pts: range(-10, 30, 161).map((x) => [x, P.shannon(x, { max: 7.41 })]) },
       { name: 'CQI table 1', slot: 3, pts: stepPts },
     ], { x: [-10, 30], y: [0, 10], xLabel: 'SINR, dB', yLabel: 'bit/s/Hz', bands: P.MODULATION.map(([name, thr], i, a) => ({ x0: Math.max(-10, thr), x1: i ? a[i - 1][1] : 30, label: name, fill: i % 2 === 0 })), readout: (x) => { const c = P.cqiOf(x); return `SINR <b>${x.toFixed(1)} dB</b><br>Shannon ${sh(x).toFixed(2)}, used ${P.shannon(x, { max: 7.41 }).toFixed(2)} bit/s/Hz<br>${c ? `CQI ${c[0]}: ${c[1]}, ${c[3]} bit/symbol` : 'below CQI 1'}`; } });
-  }
+  });
   // speed
-  {
+  safe(() => {
     const lte = (x) => P.shannon(x, { max: 7.41 }) * (x > 12 ? 2 : 1) * 20 * 0.72;
     const nr = (x) => P.shannon(x, { max: 7.41 }) * (x > 12 ? 4 : 1) * 100 * 0.72 * TDD.dl;
     lineChart($('mt-f-speed'), [{ name: 'LTE 20 MHz', slot: 1, pts: range(-8, 30, 153).map((x) => [x, lte(x)]) }, { name: '5G 100 MHz', slot: 3, pts: range(-8, 30, 153).map((x) => [x, nr(x)]) }],
       { x: [-8, 30], y: [0, Math.ceil(nr(30) / 200) * 200], xLabel: 'SINR, dB', yLabel: 'Mbps', readout: (x) => `SINR <b>${x.toFixed(1)} dB</b>: LTE ${lte(x).toFixed(0)}, 5G ${nr(x).toFixed(0)} Mbps` });
-  }
+  });
   // uplink
-  {
+  safe(() => {
     const ul = (rsrp, b) => {
       const s0 = 10 ** ((UPLINK.ue + rsrp - (b.pRE - 1) + 174 - UPLINK.nf - 10 * lg(1 + 4 * 0.5)) / 10), B = Math.min(0.9 * b.bw * 1e6, s0 * 10);
       return B * Math.min(0.6 * Math.log2(1 + s0 / B), UPLINK.max) * 0.86e-6 * (b.tdd ? TDD.ul : 1);
     };
     lineChart($('mt-f-ul'), [{ name: 'LTE 2.1 GHz', slot: 1, pts: range(-125, -60, 131).map((r) => [r, ul(r, BANDS.b1)]) }, { name: '5G 3.7 GHz', slot: 3, pts: range(-125, -60, 131).map((r) => [r, ul(r, BANDS.n78)]) }],
       { x: [-125, -60], y: [0, 80], xLabel: 'RSRP, dBm', yLabel: 'Mbps', readout: (r) => `RSRP <b>${fmt(r, 1)} dBm</b>: LTE ${ul(r, BANDS.b1).toFixed(1)}, 5G ${ul(r, BANDS.n78).toFixed(1)} Mbps` });
-  }
+  });
   // reliability (interactive margin)
-  const sg = VARIABILITY.out, rho = VARIABILITY.correlation;
-  const Phi = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
-  const two = (m) => {
-    const GH = [[-2.0201828705, 0.0199532421], [-0.9585724646, 0.3936193232], [0, 0.9453087205], [0.9585724646, 0.3936193232], [2.0201828705, 0.0199532421]];
-    let fail = 0;
-    for (const [x, w] of GH) { const z = Math.SQRT2 * x * Math.sqrt(rho) * sg, p = Phi((m + z) / (sg * Math.sqrt(1 - rho))); fail += w * (1 - p) * (1 - p); }
-    return 1 - fail / Math.sqrt(Math.PI);
-  };
-  const rel = () => {
-    const m = +$('mt-rel-m').value;
-    $('mt-rel-mo').textContent = `${fmt(m, 1)} dB → ${(100 * Phi(m / sg)).toFixed(1)}% (two cells ${(100 * two(m)).toFixed(1)}%)`;
-    const W = 360, H = 200, X = (v) => 20 + ((v + 30) / 60) * (W - 40), pdf = (v) => Math.exp(-0.5 * ((v - m) / sg) ** 2);
-    let area = `${X(-30)},${H - 30} `, curve = '';
-    for (const v of range(-30, 30, 121)) { const y = H - 30 - pdf(v) * 130; curve += `${X(v).toFixed(1)},${y.toFixed(1)} `; if (v <= 0) area += `${X(v).toFixed(1)},${y.toFixed(1)} `; }
-    area += `${X(0)},${H - 30}`;
-    $('mt-f-pdf').innerHTML = svg(W, H, `<polygon class="mt-fail" points="${area}"/><polyline class="viz-line" style="stroke:var(--viz-1)" points="${curve}"/><line class="viz-axis" x1="20" x2="${W - 20}" y1="${H - 30}" y2="${H - 30}"/><line class="viz-horizon" x1="${X(0)}" x2="${X(0)}" y1="20" y2="${H - 30}"/><text class="viz-note" x="${X(0) - 6}" y="32" text-anchor="end">threshold</text><text class="viz-note" x="${X(m)}" y="${H - 165}" text-anchor="middle">median</text><text class="viz-tick" x="${X(0)}" y="${H - 14}" text-anchor="middle">${VARIABILITY.threshold} dBm</text><text class="viz-tick" x="${W - 20}" y="${H - 14}" text-anchor="end">σ = ${sg} dB</text>`, 'Shadowing distribution');
-    lineChart($('mt-f-rel'), [{ name: 'One cell', slot: 1, pts: range(-15, 25, 81).map((x) => [x, 100 * Phi(x / sg)]) }, { name: 'Two cells', slot: 2, pts: range(-15, 25, 81).map((x) => [x, 100 * two(x)]) }],
-      { w: 360, h: 200, x: [-15, 25], y: [0, 100], xLabel: 'margin, dB', yLabel: '%', markers: [{ x: m, y: 100 * Phi(m / sg) }], readout: (x) => `margin <b>${x.toFixed(1)} dB</b>: ${(100 * Phi(x / sg)).toFixed(1)}% / ${(100 * two(x)).toFixed(1)}%` });
-  };
-  $('mt-rel-m').oninput = rel; rel();
+  safe(() => {
+    const sg = VARIABILITY.out, rho = VARIABILITY.correlation;
+    const Phi = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
+    const two = (m) => {
+      const GH = [[-2.0201828705, 0.0199532421], [-0.9585724646, 0.3936193232], [0, 0.9453087205], [0.9585724646, 0.3936193232], [2.0201828705, 0.0199532421]];
+      let fail = 0;
+      for (const [x, w] of GH) { const z = Math.SQRT2 * x * Math.sqrt(rho) * sg, p = Phi((m + z) / (sg * Math.sqrt(1 - rho))); fail += w * (1 - p) * (1 - p); }
+      return 1 - fail / Math.sqrt(Math.PI);
+    };
+    const rel = () => {
+      const m = +$('mt-rel-m').value;
+      $('mt-rel-mo').textContent = `${fmt(m, 1)} dB → ${(100 * Phi(m / sg)).toFixed(1)}% (two cells ${(100 * two(m)).toFixed(1)}%)`;
+      const W = 360, H = 200, X = (v) => 20 + ((v + 30) / 60) * (W - 40), pdf = (v) => Math.exp(-0.5 * ((v - m) / sg) ** 2);
+      let area = `${X(-30)},${H - 30} `, curve = '';
+      for (const v of range(-30, 30, 121)) { const y = H - 30 - pdf(v) * 130; curve += `${X(v).toFixed(1)},${y.toFixed(1)} `; if (v <= 0) area += `${X(v).toFixed(1)},${y.toFixed(1)} `; }
+      area += `${X(0)},${H - 30}`;
+      $('mt-f-pdf').innerHTML = svg(W, H, `<polygon class="mt-fail" points="${area}"/><polyline class="viz-line" style="stroke:var(--viz-1)" points="${curve}"/><line class="viz-axis" x1="20" x2="${W - 20}" y1="${H - 30}" y2="${H - 30}"/><line class="viz-horizon" x1="${X(0)}" x2="${X(0)}" y1="20" y2="${H - 30}"/><text class="viz-note" x="${X(0) - 6}" y="32" text-anchor="end">threshold</text><text class="viz-note" x="${X(m)}" y="${H - 165}" text-anchor="middle">median</text><text class="viz-tick" x="${X(0)}" y="${H - 14}" text-anchor="middle">${VARIABILITY.threshold} dBm</text><text class="viz-tick" x="${W - 20}" y="${H - 14}" text-anchor="end">σ = ${sg} dB</text>`, 'Shadowing distribution');
+      lineChart($('mt-f-rel'), [{ name: 'One cell', slot: 1, pts: range(-15, 25, 81).map((x) => [x, 100 * Phi(x / sg)]) }, { name: 'Two cells', slot: 2, pts: range(-15, 25, 81).map((x) => [x, 100 * two(x)]) }],
+        { w: 360, h: 200, x: [-15, 25], y: [0, 100], xLabel: 'margin, dB', yLabel: '%', markers: [{ x: m, y: 100 * Phi(m / sg) }], readout: (x) => `margin <b>${x.toFixed(1)} dB</b>: ${(100 * Phi(x / sg)).toFixed(1)}% / ${(100 * two(x)).toFixed(1)}%` });
+    };
+    $('mt-rel-m').oninput = rel; rel();
+  });
 
   // traffic profiles
-  const H24 = range(0, 23, 24);
-  lineChart($('mt-f-hours'), [
-    { name: 'Homes', slot: 1, pts: H24.map((h) => [h, 100 * TRAFFIC.occupancy[0][h]]) },
-    { name: 'Business', slot: 2, pts: H24.map((h) => [h, 100 * TRAFFIC.occupancy[1][h]]) },
-    { name: 'Schools', slot: 3, pts: H24.map((h) => [h, 100 * TRAFFIC.occupancy[2][h]]) },
-    { name: 'Data/person', slot: 4, pts: H24.map((h) => [h, 100 * TRAFFIC.usage[h]]) },
-  ], { x: [0, 23], y: [0, 100], xTicks: [0, 3, 6, 9, 12, 15, 18, 21], xFmt: (v) => `${v}:00`, xLabel: 'hour', yLabel: '% of peak', readout: (h) => { const i = Math.round(h); return `<b>${i}:00</b><br>homes ${Math.round(100 * TRAFFIC.occupancy[0][i])}%, business ${Math.round(100 * TRAFFIC.occupancy[1][i])}%<br>schools ${Math.round(100 * TRAFFIC.occupancy[2][i])}%, data ${Math.round(100 * TRAFFIC.usage[i])}%`; } });
+  safe(() => {
+    const H24 = range(0, 23, 24);
+    lineChart($('mt-f-hours'), [
+      { name: 'Homes', slot: 1, pts: H24.map((h) => [h, 100 * TRAFFIC.occupancy[0][h]]) },
+      { name: 'Business', slot: 2, pts: H24.map((h) => [h, 100 * TRAFFIC.occupancy[1][h]]) },
+      { name: 'Schools', slot: 3, pts: H24.map((h) => [h, 100 * TRAFFIC.occupancy[2][h]]) },
+      { name: 'Data/person', slot: 4, pts: H24.map((h) => [h, 100 * TRAFFIC.usage[h]]) },
+    ], { x: [0, 23], y: [0, 100], xTicks: [0, 3, 6, 9, 12, 15, 18, 21], xFmt: (v) => `${v}:00`, xLabel: 'hour', yLabel: '% of peak', readout: (h) => { const i = Math.round(h); return `<b>${i}:00</b><br>homes ${Math.round(100 * TRAFFIC.occupancy[0][i])}%, business ${Math.round(100 * TRAFFIC.occupancy[1][i])}%<br>schools ${Math.round(100 * TRAFFIC.occupancy[2][i])}%, data ${Math.round(100 * TRAFFIC.usage[i])}%`; } });
+  });
 
   // validation bars (grouped: model vs nearest-mast guess)
-  {
-    const R = [['docomo', 67.1, 60.8], ['au', 80.3, 77.5], ['SoftBank', 75.7, 71.5], ['Rakuten', 78.9, 72.5]];
+  safe(() => {
+    // the current model's check on the Kyoto map (node scripts/rf-calib.mjs '{"base":{}}' '[0,1,2,3]' b1; docs §9.4)
+    const R = [['docomo', 66.8, 60.8], ['au', 80.0, 77.5], ['SoftBank', 75.5, 71.5], ['Rakuten', 80.1, 72.5]];
     const W = 700, H = 210, m = { l: 80, r: 50, t: 10, b: 26 }, X = (v) => m.l + ((v - 50) / 40) * (W - m.l - m.r);
     let g = '';
     for (const t of ticks(50, 90, 4)) g += `<line class="viz-grid" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}"/><text class="viz-tick" x="${X(t)}" y="${H - 8}" text-anchor="middle">${t}%</text>`;
     R.forEach(([name, a, b], i) => {
       const y = m.t + 8 + i * 46;
       g += `<text class="viz-row" x="0" y="${y + 16}">${name}</text>`;
-      g += `<rect style="fill:var(--viz-1)" x="${X(50)}" y="${y}" width="${X(a) - X(50)}" height="14" rx="3"/><text class="viz-val" x="${X(a) + 6}" y="${y + 11}">${a}%</text>`;
+      g += `<rect style="fill:var(--viz-1)" x="${X(50)}" y="${y}" width="${X(a) - X(50)}" height="14" rx="3"/><text class="viz-val" x="${X(a) + 6}" y="${y + 11}">${a.toFixed(1)}%</text>`;
       g += `<rect style="fill:var(--viz-mute)" x="${X(50)}" y="${y + 17}" width="${X(b) - X(50)}" height="14" rx="3"/><text class="viz-val" x="${X(b) + 6}" y="${y + 28}">${b}%</text>`;
     });
     $('mt-f-valid').innerHTML = `<div class="viz-legend"><span><i style="background:var(--viz-1)"></i>This model</span><span><i style="background:var(--viz-mute)"></i>Nearest mast</span></div>` + svg(W, H, g, 'Validation');
-  }
+  });
 }
 
 // a site drawn from the data: the selected one, else the busiest of the run's operator
 function drawSite(box) {
-  const cov = ctx.cov, data = cov?.cells;
+  const cov = ctx.cov, data = cov?.cells || J?.cells;
   if (!data) { box.innerHTML = '<p class="mt-empty">The network data is not loaded.</p>'; return; }
   const sel = ctx.site ?? null;
-  let si = sel;
+  let si = sel, few = false;
   if (si === null) {
     let best = -1;
-    data.sites.forEach((s, i) => { if (s[5] >= 3 && (cov.params ? s[2] === cov.params.op : true)) { const n = data.sectors.slice(s[4], s[4] + s[5]).reduce((a, t) => a + t[6], 0); if (n > best) { best = n; si = i; } } });
+    data.sites.forEach((s, i) => { if (s[5] >= 3 && (cov?.params ? s[2] === cov.params.op : true)) { const n = data.sectors.slice(s[4], s[4] + s[5]).reduce((a, t) => a + t[6], 0); if (n > best) { best = n; si = i; } } });
+    // no mast with three or more antennas (sparse data, the Japan mode): the busiest with fewer
+    if (si === null) {
+      data.sites.forEach((s, i) => { if (cov?.params ? s[2] === cov.params.op : true) { const n = data.sectors.slice(s[4], s[4] + s[5]).reduce((a, t) => a + t[6], 0); if (n > best) { best = n; si = i; } } });
+      few = si !== null;
+    }
   }
+  if (!data.sites[si]) { box.innerHTML = `<p class="mt-empty">${cov?.params ? 'No mast of this operator in this area.' : 'No mast in this area.'}</p>`; return; }
   const s = data.sites[si], secs = data.sectors.slice(s[4], s[4] + s[5]);
   const obs = data.observed.filter(([, , g]) => g >= s[4] && g < s[4] + s[5]);
   const ext = Math.max(150, ...obs.map(([x, z]) => Math.hypot(x - s[0], z - s[1]))) * 1.15;
@@ -516,7 +702,7 @@ function drawSite(box) {
   for (const [x, z, gi] of obs) g += `<circle class="viz-dot" cx="${X(x).toFixed(1)}" cy="${Y(z).toFixed(1)}" r="4" style="fill:${slots[(gi - s[4]) % 8]}"/>`;
   g += `<rect x="${W / 2 - 5}" y="${H / 2 - 5}" width="10" height="10" style="fill:var(--viz-ink)"/>`;
   const op = data.operators[s[2]];
-  box.innerHTML = svg(W, H, g, 'A reconstructed site') + `<p class="mt-figsub">${esc(op.name)} eNodeB ${s[3]}: ${obs.length} measured cell centres, ${secs.length} antenna${secs.length > 1 ? 's' : ''}.</p>`;
+  box.innerHTML = svg(W, H, g, 'A reconstructed site') + `<p class="mt-figsub">${esc(op.name)} eNodeB ${s[3]}: ${obs.length} measured cell centre${obs.length === 1 ? '' : 's'}, ${secs.length} antenna${secs.length > 1 ? 's' : ''}.${few ? ` No ${cov?.params ? `${esc(op.name)} ` : ''}mast in this area has three or more antennas: this is the one with the most measurements.` : ''}</p>`;
 }
 
 // error function (Abramowitz & Stegun 7.1.26, |ε| < 1.5e-7)
@@ -568,10 +754,10 @@ function spotSection() {
     step(2, 'The distance', `<p>${km(t.D)} along the ground, ${n1(t.tx.h - t.rx.h)} m of height difference: ${km(t.d3)} in a straight line.</p>${eq(`L<sub>fs</sub> = 20 log<sub>10</sub>(${t.d3.toFixed(1)}) + 20 log<sub>10</sub>(${f}) − 27.55 = ${n1(20 * lg(t.d3))} + ${n1(20 * lg(f))} − 27.55 = ${n1(t.fspl)} dB`)}`, '', 'free'),
     step(3, 'The terrain', `${bullText(T.ba, t, 'terrain')}${T.Lsph > 0 ? `<p>Over a smooth curved surface fitted to this profile the ends stand ${n1(T.smooth.htsp)} m and ${n1(T.smooth.hrsp)} m high: spherical-Earth loss ${n1(T.Lsph)} dB against ${n1(T.Lbs)} dB for Bullington on that surface, so ${n1(Math.max(T.Lsph - T.Lbs, 0))} dB is added.</p>` : `<p>The smooth-Earth term adds nothing here: over a surface fitted to the profile the ends stand ${n1(T.smooth.htsp)} m and ${n1(T.smooth.hrsp)} m high, enough clearance at ${km(t.D)}.</p>`}<p><b>L<sub>terrain</sub> = ${n1(T.L)} dB.</b></p>`, 'mt-s-ter', 'bullington'),
     step(4, 'The buildings', `${bullText(t.dsm, t, 'building')}<p>What the buildings add by diffraction: E<sub>b</sub> = ${n1(t.dsm.Lb)} − ${n1(T.Lba)} = ${n1(t.Eb)} dB. Against it, the energy that reaches a street by reflection and scattering (3GPP urban macro):</p>
-      ${eq(`PL<sub>NLoS</sub> = max(${n1(plL)}, 13.54 + 39.08 log<sub>10</sub>(${t.d3.toFixed(1)}) + 20 log<sub>10</sub>(${fG.toFixed(3)})) = ${n1(Math.max(plL, plN))} dB<br>E<sub>s</sub> = ${n1(Math.max(plL, plN))} − ${n1(t.fspl)} + ${fmt(MODEL.scatter)} = ${n1(t.Es)} dB<br>L<sub>urban</sub> = −10 log<sub>10</sub>(10<sup>−${n1(t.Eb)}/10</sup> + 10<sup>−${n1(t.Es)}/10</sup>) = ${n1(t.Eu)} dB`)}
-      <p>${t.Eb < 0.05 ? 'Nothing in the way: the buildings cost nothing (the scattered energy even adds a hair).' : t.Es < t.Eb ? 'The scattered energy is stronger than what bends over the roofs: it sets the level.' : 'Diffraction over the roofs brings more than the scattering floor: it sets the level.'}</p>`, 'mt-s-bld', 'city'),
-    step(5, 'Trees', t.foliage.depth > 0 ? `<p>The ray crosses ${n1(t.foliage.depth)} m of tree crowns above the roofs.</p>${eq(t.foliage.depth < 14 ? `L = 0.45 · ${fG.toFixed(3)}<sup>0.284</sup> · ${n1(t.foliage.depth)} = ${n1(t.foliage.L)} dB` : `L = 1.33 · ${fG.toFixed(3)}<sup>0.284</sup> · ${n1(t.foliage.depth)}<sup>0.588</sup> = ${n1(t.foliage.L)} dB`)}` : '<p>The ray crosses no tree crowns: 0 dB.</p>', '', 'trees'),
-    step(6, 'Into the building', t.indoor ? `<p>The spot is inside a building, on the ground floor (${cov.params.bel === 'high' ? 'modern glass' : 'traditional'} construction), ${t.dIn < 1 ? 'just behind the wall' : `${n1(t.dIn)} m behind the wall`}.</p>${eq(cov.params.bel === 'high' ? `L<sub>BEL</sub> = 5 − 10 log<sub>10</sub>(0.7 · 10<sup>−${n1(P.MATERIAL.irrGlass(fG))}/10</sup> + 0.3 · 10<sup>−${n1(P.MATERIAL.concrete(fG))}/10</sup>) = ${n1(t.bel)} dB` : `L<sub>BEL</sub> = 5 − 10 log<sub>10</sub>(0.3 · 10<sup>−${n1(P.MATERIAL.glass(fG))}/10</sup> + 0.7 · 10<sup>−${n1(P.MATERIAL.concrete(fG))}/10</sup>) = ${n1(t.bel)} dB<br>inside: 0.5 · ${n1(Math.min(t.dIn, 25))} = ${n1(t.Lin)} dB`)}` : '<p>The spot is outdoors, 1.5 m above the street: no entry loss.</p>', '', 'indoor'),
+      ${eq(`PL<sub>NLoS</sub> = max(${n1(plL)}, 13.54 + 39.08 log<sub>10</sub>(${t.d3.toFixed(1)}) + 20 log<sub>10</sub>(${fG.toFixed(3)})) = ${n1(Math.max(plL, plN))} dB<br>E<sub>s</sub> = ${n1(Math.max(plL, plN))} − ${n1(t.fspl)} + ${fmt(MODEL.scatter)} = ${n1(t.Es)} dB<br>${t.Ebp > 0.05 ? `E<sub>bp</sub> = ${n1(t.Ebp)} dB (street breakpoint)<br>` : ''}L<sub>urban</sub> = −10 log<sub>10</sub>(10<sup>−max(${n1(t.Eb)}, ${n1(t.Ebp ?? 0)})/10</sup> + 10<sup>−${n1(t.Es)}/10</sup>) = ${n1(t.Eu)} dB`)}
+      <p>${t.Ebp > 0.05 && t.Ebp >= t.Eb ? 'A clear street, but beyond the breakpoint the road’s reflection cancels part of the direct ray.' : t.Eb < 0.05 ? 'Nothing in the way: the buildings cost nothing (the scattered energy even adds a hair).' : t.Es < t.Eb ? 'The scattered energy is stronger than what bends over the roofs: it sets the level.' : 'Diffraction over the roofs brings more than the scattering floor: it sets the level.'}</p>`, 'mt-s-bld', 'city'),
+    step(5, 'Trees', t.foliage.depth > 0 ? `<p>The ray crosses ${n1(t.foliage.depth)} m of tree crowns above the roofs.</p>${eq(t.foliage.depth < 14 ? `L<sub>through</sub> = 0.45 · ${fG.toFixed(3)}<sup>0.284</sup> · ${n1(t.foliage.depth)} = ${n1(t.foliage.through ?? t.foliage.L)} dB` : `L<sub>through</sub> = 1.33 · ${fG.toFixed(3)}<sup>0.284</sup> · ${n1(t.foliage.depth)}<sup>0.588</sup> = ${n1(t.foliage.through ?? t.foliage.L)} dB`)}${t.foliage.over !== null && t.foliage.over !== undefined ? `<p>Over the crowns instead: ${n1(t.foliage.over)} dB. The two combined: ${n1(t.foliage.L)} dB.</p>` : ''}` : '<p>The ray crosses no tree crowns: 0 dB.</p>', '', 'trees'),
+    step(6, 'Into the building', t.indoor ? `<p>The spot is inside a building, on the ground floor (${cov.params.bel === 'high' ? 'modern glass' : 'traditional'} construction), ${t.dIn < 1 ? 'just behind the wall' : `${n1(t.dIn)} m behind the wall`}.</p>${eq(cov.params.bel === 'high' ? `L<sub>BEL</sub> = 5 − 10 log<sub>10</sub>(0.7 · 10<sup>−${n1(P.MATERIAL.irrGlass(fG))}/10</sup> + 0.3 · 10<sup>−${n1(P.MATERIAL.concrete(fG))}/10</sup>) = ${n1(t.bel)} dB` : `L<sub>BEL</sub> = 5 − 10 log<sub>10</sub>(0.3 · 10<sup>−${n1(P.MATERIAL.glass(fG))}/10</sup> + 0.7 · 10<sup>−${n1(P.MATERIAL.concrete(fG))}/10</sup>) = ${n1(t.bel)} dB`)}${eq(`inside: −10 log<sub>10</sub>(10<sup>−(${n1(Math.max(t.Eb, t.Ebp ?? 0))} + 0.5 · ${n1(t.dIn)})/10</sup> + 10<sup>−(${n1(t.Es)} + 0.5 · ${n1(Math.min(t.dWall ?? 0, t.dIn))})/10</sup>) − ${n1(t.Eu)} = ${n1(t.Lin)} dB`)}<p>Two ways in, added as powers, each outdoor field entering once: the direct or diffracted field through the wall this path crosses (${n1(t.dIn)} m), and the scattered street field through the nearest exterior wall (${n1(Math.min(t.dWall ?? 0, t.dIn))} m), 0.5 dB per metre inside.</p>` : '<p>The spot is outdoors, 1.5 m above the street: no entry loss.</p>', '', 'indoor'),
     step(7, 'The received power', `${eq(`RSRP = ${n1(A.eirp)} − ${n1(t.fspl)} − ${n1(T.L)} − ${n1(t.Eu)} − ${n1(t.foliage.L)} − ${n1(t.bel + t.Lin)}${Math.abs(t.cal) > 0.05 ? ` + (${n1(t.cal)})` : ''} = <b>${n1(t.rsrp)} dBm</b>`)}<p>The map shows ${n1(pr.rsrp)} dBm at this cell: the same computation on the GPU.</p>`, 'mt-s-wf', 'overview'),
     step(8, alone ? 'Noise' : 'Interference', alone ? `<p>The site is simulated alone: no other cell transmits, only noise counts.</p>${eq(`N = −174 + 10 log<sub>10</sub>(15,000) + ${t.band.nf} = ${n1(10 * lg(Nmw))} dBm<br>SNR = ${n1(pr.rsrp)} − (${n1(10 * lg(Nmw))}) = ${n1(pr.sinr)} dB`)}`
       : `<p>Every other cell of the operator on this band arrives too: ${n1(pr.iFull)} dBm in all at full load; ${cov.params.load === 'time' ? 'each weighted by its own load at this hour' : `at ${Math.round(L * 100)}% load`}, ${n1(10 * lg(Math.max(Iw, 1e-30)))} dBm. ${pr.n6 ? `${pr.n6} of them within 6 dB of the server.` : 'None within 6 dB of the server.'}</p>
@@ -643,11 +829,57 @@ function drawSpot($) {
 
 // ---------------------------------------------------------------- the process figures
 // how the inputs are built: sources → processing → what the GPU reads, with this build's counts
+// a west–east section through Daimonji-yama: the elevation data the terraces are cut from (src/world/terrain.js),
+// the boards drawn from it (top of each 10 m band, in true metres) and the 5 m survey the simulation reads
+function drawGround(box) {
+  const T = ctx.cov?.terrain, at = ctx.ground;
+  if (!box || !T || !at) { box?.closest('figure')?.remove(); return; }
+  if (J) { drawGroundArea(box, T, at); return; }
+  // the survey only once it has loaded (without the file the simulation falls back to the same 20 m grid)
+  const x0 = at.x - 1500, x1 = at.x + 1000, n = 501, survey = ctx.cov.demF && /DEM5A/.test(ctx.cov.sources?.terrain || '') ? [] : null;
+  const data = [], drawn = [];
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((x1 - x0) * i) / (n - 1), s = x - x0, h = T.heightAt(x, at.z);
+    data.push([s, h]);
+    drawn.push([s, T.level(T.band(h) + 1)]);
+    survey?.push([s, ctx.cov.demAt(x, at.z)]);
+  }
+  const series = [{ name: 'Drawn (steps)', slot: 3, pts: drawn }, { name: 'Data', slot: 2, pts: data }];
+  if (survey) series.push({ name: 'Survey (5 m)', slot: 1, pts: survey });
+  lineChart(box, series, {
+    w: 720, h: 260, xLabel: 'm, west to east', yLabel: 'm above sea level',
+    readout: (s) => {
+      const i = Math.max(0, Math.min(n - 1, Math.round((s / (x1 - x0)) * (n - 1))));
+      return `<b>${Math.round(s)} m</b><br>drawn: ${Math.round(drawn[i][1])} m<br>data: ${f1(data[i][1])} m${survey ? `<br>survey: ${f1(survey[i][1])} m` : ''}`;
+    },
+  });
+}
+
+// the Japan mode: the elevation the simulation reads (cov.demAt: the area's grid, src/japan/rf/area.js, the same
+// values as AreaTerrain.heightAt) and the 10 m boards the view draws near it, cut from the same line (band / level)
+function drawGroundArea(box, T, at) {
+  const cov = ctx.cov, x0 = at.x - 1500, x1 = at.x + 1000, n = 501;
+  const label = `Data (${(cov.sources?.terrain || '').match(/DEM\w+/)?.[0] ?? 'smooth'})`; // the source the simulation reads (cov.sources.terrain)
+  const data = [], drawn = [];
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((x1 - x0) * i) / (n - 1), s = x - x0, h = cov.demF && cov.demAt ? cov.demAt(x, at.z) : T.heightAt(x, at.z);
+    data.push([s, h]);
+    drawn.push([s, T.level(T.band(h) + 1)]);
+  }
+  lineChart(box, [{ name: 'Drawn (steps)', slot: 3, pts: drawn }, { name: label, slot: 1, pts: data }], {
+    w: 720, h: 260, xLabel: 'm, west to east', yLabel: 'm above sea level',
+    readout: (s) => {
+      const i = Math.max(0, Math.min(n - 1, Math.round((s / (x1 - x0)) * (n - 1))));
+      return `<b>${Math.round(s)} m</b><br>drawn: ${Math.round(drawn[i][1])} m<br>data: ${f1(data[i][1])} m`;
+    },
+  });
+}
+
 function drawBuild(box) {
   const cov = ctx.cov, C = cov?.cells, S = cov?.surface;
   const cells = C ? C.cells.lte.reduce((a, b) => a + b, 0) + C.cells.nr.reduce((a, b) => a + b, 0) : null;
   const n = (v) => (v === null || v === undefined ? '…' : Math.round(v).toLocaleString('en'));
-  const cols = [
+  const cols = J ? buildColsArea(n) : [
     ['Sources', [['OpenCelliD', `${n(cells)} LTE and 5G cells (June 2024)`], ['PLATEAU (MLIT)', '416,709 surveyed buildings'], ['GSI elevation', 'DEM5A laser survey, 5 m'], ['OpenStreetMap', `${n(cov?.world?.treeData?.n)} trees`]]],
     ['Built once (scripts)', [['Cell numbering', 'sectors, carriers, masts'], ['Rasterise', 'heights on a 5 m grid'], ['Resample', '5 m grid, decimetres'], ['Crowns', 'height ≈ 1.6 × radius + 4 m']]],
     ['What the GPU reads', [['Antennas', `${n(C?.sites.length)} masts, ${n(C?.sectors.length)} antennas`], ['Surface', S ? `buildings, ${Math.round(S.plateau * 100)}% surveyed` : 'buildings'], ['Terrain', '2,920 × 2,440 cells'], ['Canopy', 'tree heights, 5 m']]],
@@ -664,6 +896,17 @@ function drawBuild(box) {
     });
   });
   box.innerHTML = svg(W, H, g, 'How the inputs are built');
+}
+
+// the Japan mode: the cells rebuilt once for all of Japan, the rasters built for the area in a worker
+function buildColsArea(n) {
+  const { st, cells: C, pct, month, pixel } = J, geo = ctx.cov?.demGeo;
+  const cells = C ? C.cells.lte.reduce((a, b) => a + b, 0) + C.cells.nr.reduce((a, b) => a + b, 0) : null;
+  return [
+    ['Sources', [['OpenCelliD', `${n(cells)} LTE and 5G cells${month ? ` (${month})` : ''}`], ['PLATEAU, OpenStreetMap', st ? `${n(st.buildings)} building rectangles` : 'building footprints, heights'], ['GSI elevation', 'DEM10B tiles, zoom 14'], ['Tiles\' land cover', st ? `${n(st.trees)} trees placed by rule` : 'trees placed by rule']]],
+    ['Built once, and per area', [['Cell numbering', 'sectors, carriers, masts'], ['Rasterise', 'heights on a 5 m grid'], ['Stitch', pixel ? `the tiles' pixels, ${jm(pixel)}` : 'the tiles\' pixels'], ['Crowns', 'height ≈ 1.6 × radius + 4 m']]],
+    ['What the GPU reads', [['Antennas', `${n(C?.sites.length)} masts, ${n(C?.sectors.length)} antennas`], ['Surface', st ? `buildings, ${pct(st.surveyed)} PLATEAU heights` : 'buildings'], ['Terrain', geo ? `${n(geo.nx)} × ${n(geo.nz)} cells` : 'the area\'s grid'], ['Canopy', 'tree heights, 5 m']]],
+  ];
 }
 
 // a street seen across: why diffraction over the roofs and scattering are both needed

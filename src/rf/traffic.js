@@ -42,14 +42,16 @@ export function people(use, hour) {
 }
 
 // the floor area each antenna serves, weighted by the resources a megabit needs there (1 / spectral
-// efficiency), per use layer: demand[sector * 4 + layer]. px: the simulation pixels (RGBA float, see engine.js)
-export function sectorDemand(cov, px, se) {
-  const { W, H } = cov, use = cov.use, n = cov.secs.length;
-  const demand = new Float64Array(n * 4);
+// efficiency), per use layer: demand[sector * 4 + layer]. px: the simulation pixels (RGBA float, see engine.js).
+// Rows j0 … j1 − 1 of the map only, added to acc (the result for the rows before): calls over consecutive rows add
+// the same numbers in the same order as one call over the map
+export function sectorDemand(cov, px, se, j0 = 0, j1 = cov.H, acc = null) {
+  const { W } = cov, use = cov.use, n = cov.secs.length;
+  const demand = acc ? acc.demand : new Float64Array(n * 4);
   const r = use.cell / 10; // simulation pixels (10 m) per use cell side
   const share = 1 / (r * r);
-  let unserved = 0, served = 0;
-  for (let j = 0; j < H; j++) {
+  let unserved = acc ? acc.unserved : 0, served = acc ? acc.served : 0;
+  for (let j = j0; j < j1; j++) {
     const uj = Math.floor(j / r);
     if (uj >= use.nz) continue;
     for (let i = 0; i < W; i++) {

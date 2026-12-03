@@ -69,10 +69,10 @@ export const SEASONS = {
   },
 };
 
-function geoHi() { return new THREE.IcosahedronGeometry(1, 1); } // 80 faces, close up
-function geoMid() { return new THREE.IcosahedronGeometry(1, 0); } // 20 faces
+export function geoHi() { return new THREE.IcosahedronGeometry(1, 1); } // 80 faces, close up
+export function geoMid() { return new THREE.IcosahedronGeometry(1, 0); } // 20 faces
 // far away: a pentagonal gem, 10 faces, about the silhouette of the icosahedron
-function geoFar() {
+export function geoFar() {
   const pos = [], top = [0, 1, 0], bot = [0, -0.78, 0], ring = [];
   for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; ring.push([Math.cos(a) * 0.97, 0.28, Math.sin(a) * 0.97]); }
   for (let i = 0; i < 5; i++) {
@@ -152,7 +152,11 @@ export class Trees {
         m4.toArray(arr, j * 16);
       });
       c.meshMid.instanceMatrix.needsUpdate = true;
+      // bounds over every tree: the LOD may have left this mesh drawing none (an empty sphere, culled for good)
+      const n = c.meshMid.count;
+      c.meshMid.count = c.ids.length;
       c.meshMid.computeBoundingSphere();
+      c.meshMid.count = n;
       c.meshFar.boundingSphere = c.meshMid.boundingSphere;
     }
     this.hiAt = null;
@@ -201,6 +205,15 @@ export class Trees {
 
   // forget the LOD state (after the warm-up frame): the next update sets every chunk again
   reset() { for (const c of this.chunks) { c.level = 0; c.n = -1; } this.hiAt = null; }
+
+  // after the ground changed shape (Terrain: Steps | Smooth): every tree again on the drawn surface
+  reground() {
+    const { x, z, n } = this.data;
+    for (let i = 0; i < n; i++) this.base[i] = this.terrain.surfaceY(x[i], z[i]);
+    this.writeMatrices();
+    this.reset(); // the near mesh refills from the new matrices, and every chunk's LOD is set again
+    this.dirty = true;
+  }
 
   // LOD, every frame. Returns true when what casts shadows changed (the caller redraws the cached shadow map).
   update(cam) {

@@ -1,7 +1,7 @@
 // Loads public/data and builds the model: board, layered terrain, city, temples, trees, bridges.
 
 import * as THREE from 'three';
-import { Terrain, terrainMaterial, sidesMaterial } from '../world/terrain.js';
+import { Terrain, terrainMaterial, sidesMaterial, setTerrainSmooth } from '../world/terrain.js';
 import { parseBuildings, buildCity } from '../world/city.js';
 import { buildHeritage } from '../world/heritage.js';
 import { parseTrees, Trees } from '../world/trees.js';
@@ -39,7 +39,9 @@ function loadTexture(renderer, name) {
 
 export const SETTINGS = { step: 10, exag: 1.6, heightScale: 1.3 };
 
-export async function buildWorld(view, progress = () => {}, { pois = [] } = {}) {
+// smooth: the ground drawn as one continuous surface instead of the 10 m boards (Settings → Terrain); the
+// returned world.setGround(smooth) swaps the ground itself, src/app/restyle.js everything standing on it
+export async function buildWorld(view, progress = () => {}, { pois = [], smooth = false } = {}) {
   const { renderer, scene } = view;
   progress(0.05, 'Reading the survey…');
   const meta = await fetchJson('meta.json');
@@ -48,13 +50,13 @@ export async function buildWorld(view, progress = () => {}, { pois = [] } = {}) 
     loadTexture(renderer, 'groundA.png'), loadTexture(renderer, 'groundB.png'), loadTexture(renderer, 'groundC.png'),
     fetchBuf('plateau-heights.bin').catch(() => null), // surveyed heights (scripts/fetch-plateau.mjs), optional
   ]);
-  progress(0.3, 'Cutting the contour boards…');
+  progress(0.3, smooth ? 'Shaping the hills…' : 'Cutting the contour boards…');
   await tick();
   const u16 = new Uint16Array(demBuf);
   const dem = new Float32Array(u16.length);
   for (let i = 0; i < u16.length; i++) dem[i] = u16[i] * meta.dem.scale;
   const terrain = new Terrain(dem, meta, { step: SETTINGS.step, exag: SETTINGS.exag });
-  const tg = terrain.buildGeometry();
+  terrain.setSmooth(smooth); // before anything is placed on it
   const tmat = terrainMaterial({ A, B, C }, meta, PALETTE);
   const tu = tmat.userData.uniforms;
   tu.uLayerH.value = terrain.layerH;
@@ -62,20 +64,40 @@ export async function buildWorld(view, progress = () => {}, { pois = [] } = {}) 
   tu.cWater.value.set(PALETTE.water); tu.cPark.value.set(PALETTE.park); tu.cForest.value.set(PALETTE.forest);
   tu.cGrounds.value.set(PALETTE.grounds); tu.cSand.value.set(PALETTE.sand); tu.cFarm.value.set(PALETTE.farm);
   tu.cRail.value.set(PALETTE.rail); tu.cWall.value.set(PALETTE.wall);
-  // in 2 km tiles, so the camera and the shadow map each draw only the tiles they see
-  const tmesh = new THREE.Group();
-  tmesh.name = 'terrain';
-  for (const g of splitByGrid(tg, 2000)) {
+  // in 2 km tiles, so the camera and the shadow map each draw only the tiles they see. One set per style, built
+  // when first shown; all on tmat (the network's overlay and the coverage drape write its uniforms)
+  const tiles = {};
+  const groundTiles = (sm) => (tiles[sm ? 'smooth' : 'steps'] ??= splitByGrid(sm ? terrain.buildSmoothGeometry() : terrain.buildGeometry(), 2000).map((g) => {
     const m = new THREE.Mesh(g, tmat);
     m.receiveShadow = true;
     m.castShadow = true;
-    tmesh.add(m);
-  }
+    return m;
+  }));
+  const tmesh = new THREE.Group();
+  tmesh.name = 'terrain';
+  tmesh.add(...groundTiles(smooth));
+  setTerrainSmooth(tmat, smooth);
   scene.add(tmesh);
 
-  const sides = new THREE.Mesh(terrain.buildSides(), sidesMaterial(terrain.layerH));
+  const smat = sidesMaterial(terrain.layerH);
+  smat.userData.uniforms.uSmooth.value = smooth ? 1 : 0;
+  const sides = new THREE.Mesh(smooth ? terrain.buildSmoothSides() : terrain.buildSides(), smat);
   sides.receiveShadow = true;
   scene.add(sides);
+  // the other style's ground in place of this one: the tiles leave tmesh (not hidden: the Raycaster still hits
+  // invisible meshes, and picking casts at tmesh.children). Both sets stay on the GPU once built (steps 55 MB,
+  // smooth 21 MB): freeing the old one made every later switch upload it again, a freeze of about a second
+  const sideSets = { [smooth ? 'smooth' : 'steps']: sides.geometry };
+  const setGround = (sm) => {
+    sm = !!sm;
+    if (sm === terrain.smooth) return;
+    terrain.setSmooth(sm);
+    tmesh.clear();
+    tmesh.add(...groundTiles(sm));
+    setTerrainSmooth(tmat, sm);
+    sides.geometry = (sideSets[sm ? 'smooth' : 'steps'] ??= sm ? terrain.buildSmoothSides() : terrain.buildSides());
+    smat.userData.uniforms.uSmooth.value = sm ? 1 : 0;
+  };
 
   // the board the model sits on, and the table under it
   const m = meta.map, margin = 320, thick = 260;
@@ -160,20 +182,23 @@ export async function buildWorld(view, progress = () => {}, { pois = [] } = {}) 
   scene.add(bridges);
   // pagodas present in the footprint data (kind 1) near Tō-ji / Yasaka?
   const near = (lat, lon, r) => heritage.some((h) => h[9] === 1 && Math.hypot(h[0] - toX(lon), h[1] - toZ(lat)) < r);
-  const landmarks = buildLandmarks(terrain, PALETTE, SETTINGS, {
+  // (kept: a change of terrain style builds them again on the other surface)
+  const landmarkArgs = {
     inariPaths: streets.inariPaths, bambooPaths: streets.bambooPaths, walls: streets.walls,
     hasPagodaToji: near(34.98003, 135.74773, 160), hasPagodaYasaka: near(34.99858, 135.77934, 160),
     daimonji: daiPos,
-  });
+  };
+  const landmarks = buildLandmarks(terrain, PALETTE, SETTINGS, landmarkArgs);
   scene.add(landmarks);
 
   view.setBounds(meta.map);
-  console.info('[kyoto] terrain', terrain.stats, 'buildings', city.userData.count, 'heritage', temples.userData.count, 'trees', trees.data.n);
+  console.info('[kyoto] terrain', smooth ? terrain.smoothStats : terrain.stats, 'buildings', city.userData.count, 'heritage', temples.userData.count, 'trees', trees.data.n);
   // the raw building and tree lists stay available for the radio simulation's surface model (src/rf/)
-  return { meta, terrain, city, temples, trees, streets, bridges, landmarks, tmesh, heritage, buildings: blist, treeData, surveyed };
+  return { meta, terrain, city, temples, trees, streets, bridges, landmarks, tmesh, sides, heritage, buildings: blist, treeData, surveyed, landmarkArgs, setGround };
 }
 
-// split an indexed mesh into tiles by triangle centre; the tiles share the vertex buffer
+// split an indexed mesh into tiles by triangle centre; the tiles share the vertex buffers (all attributes: the
+// smooth surface has normals)
 function splitByGrid(g, cell) {
   const pos = g.attributes.position.array, idx = g.index.array, bb = g.boundingBox;
   const nx = Math.max(1, Math.ceil((bb.max.x - bb.min.x) / cell)), nz = Math.max(1, Math.ceil((bb.max.z - bb.min.z) / cell));
@@ -190,7 +215,7 @@ function splitByGrid(g, cell) {
   const v = new THREE.Vector3();
   return tiles.filter((a) => a.length).map((a) => {
     const tg = new THREE.BufferGeometry();
-    tg.setAttribute('position', g.attributes.position);
+    for (const [k, at] of Object.entries(g.attributes)) tg.setAttribute(k, at);
     tg.setIndex(new THREE.BufferAttribute(a, 1));
     const box = new THREE.Box3();
     for (let q = 0; q < a.length; q++) box.expandByPoint(v.fromArray(pos, a[q] * 3));

@@ -5,19 +5,24 @@
 // flat polygons at their layer height; contours become vertical walls one layer tall. Cells lying entirely
 // inside one band are merged into large rectangles first. Edge points are always interpolated from the
 // lower-indexed vertex so neighbouring triangles produce bit-identical seams.
+//
+// The alternative look (Terrain: Smooth) draws the same data as a continuous heightfield on the same split
+// (src/world/smoothterrain.js); with `smooth` set, surfaceY / footprintY place things on that surface.
 
 import * as THREE from 'three';
 import { useShared } from '../render/shared.js';
 import { useSim, SIM_GLSL } from '../rf/display.js';
+import { buildSmoothGeometry, buildSmoothSides } from './smoothterrain.js';
 
 class Grow {
   constructor(n, T) { this.a = new T(n); this.n = 0; }
   ensure(k) { if (this.n + k > this.a.length) { const b = new this.a.constructor(Math.max(this.a.length * 2, this.n + k)); b.set(this.a); this.a = b; } }
   view() { return this.a.subarray(0, this.n); }
 }
+const FU = [-1, 1, 1, -1], FV = [-1, -1, 1, 1]; // a footprint's corners in order, (u, v) in half sizes
 
 export class Terrain {
-  constructor(dem, meta, { step = 10, exag = 1.5 } = {}) {
+  constructor(dem, meta, { step = 10, exag = 1.5, smooth = false } = {}) {
     this.H = dem; // Float32Array, metres
     this.nx = meta.dem.nx; this.nz = meta.dem.nz; this.cell = meta.dem.cell;
     this.x0 = meta.map.x0; this.z0 = meta.map.z0; this.x1 = meta.map.x1; this.z1 = meta.map.z1;
@@ -27,7 +32,9 @@ export class Terrain {
     this.hMin = lo; this.hMax = hi;
     this.hBase = Math.floor(lo / step) * step;
     this.layerH = step * exag;
+    this.smooth = smooth; // the drawn ground is the continuous surface, not the boards
   }
+  setSmooth(on) { this.smooth = !!on; }
   band(h) { return Math.floor((h - this.hBase) / this.step); }
   level(k) { return this.hBase + k * this.step; }
   Y(k) { return (k + 1) * this.layerH; }
@@ -38,10 +45,33 @@ export class Terrain {
     const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, k = j * nx + i;
     return (H[k] * (1 - tx) + H[k + 1] * tx) * (1 - tz) + (H[k + nx] * (1 - tx) + H[k + nx + 1] * tx) * tz;
   }
+  // The cell's triangle under (x, z) on the meshes' own split (diagonal v00–v11; tx ≥ tz: v00, v10, v11),
+  // interpolated linearly like the GPU does: data metres, or (toY) the smooth surface's drawn y. heightAt is
+  // bilinear and can differ from the drawn triangles by a few metres.
+  meshLerp(x, z, toY) { return this.gridLerp((x - this.x0) / this.cell, (z - this.z0) / this.cell, toY); }
+  // the same at (gx, gz) in grid units (cells from the grid's origin)
+  gridLerp(gx, gz, toY) {
+    const { nx, nz, H } = this;
+    const fx = Math.min(Math.max(gx, 0), nx - 1.0001);
+    const fz = Math.min(Math.max(gz, 0), nz - 1.0001);
+    const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, k = j * nx + i;
+    let a = H[k], b = tx >= tz ? H[k + 1] : H[k + nx], c = H[k + nx + 1];
+    if (toY) { a = this.smoothY(a); b = this.smoothY(b); c = this.smoothY(c); }
+    return tx >= tz ? a + tx * (b - a) + tz * (c - b) : a + tz * (b - a) + tx * (c - b);
+  }
+  meshHeightAt(x, z) { return this.meshLerp(x, z, false); }
+  // y of the continuous surface for a data height (same exaggeration as the boards)
+  smoothY(h) { return (h - this.hBase) * this.exag; }
+  smoothSurfaceY(x, z) { return this.meshLerp(x, z, true); }
   // height of the board surface at (x, z)
-  surfaceY(x, z) { return this.Y(this.band(this.heightAt(x, z))); }
+  terraceY(x, z) { return this.Y(this.band(this.heightAt(x, z))); }
+  // height of the drawn ground at (x, z)
+  surfaceY(x, z) { return this.smooth ? this.smoothSurfaceY(x, z) : this.terraceY(x, z); }
+  // highest y of the drawn ground
+  topY() { return this.smooth ? this.smoothY(this.hMax) : this.Y(this.band(this.hMax)); }
   // band at the centre and the lowest band under a footprint (for skirts under buildings on contour lines)
   footprintY(x, z, hw, hd, a) {
+    if (this.smooth) return this.smoothFootprint(x, z, hw, hd, a);
     const c = Math.cos(a), s = Math.sin(a);
     let kmin = Infinity;
     for (const [u, v] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]) {
@@ -51,6 +81,43 @@ export class Terrain {
     const kc = this.band(this.heightAt(x, z));
     return { y: this.Y(kc), skirt: this.Y(kc) - this.Y(Math.min(kmin, kc)) };
   }
+  // on the smooth surface: the centre's y, and how far the ground drops below it anywhere under the footprint.
+  // The surface is linear on each triangle, so its lowest point under the rectangle is a corner of the pieces the
+  // triangles cut it into: a corner of the rectangle, a grid vertex inside it, or a crossing of its edges with the
+  // grid lines or the cell diagonals. Visiting all of them is exact (a sampled grid left gaps under some downhill
+  // edges), and for a house it is about as many points as a 3 × 3 grid. Worked in grid units.
+  smoothFootprint(x, z, hw, hd, a) {
+    const { cell } = this, c = Math.cos(a), s = Math.sin(a), y = this.smoothSurfaceY(x, z);
+    const gx = (x - this.x0) / cell, gz = (z - this.z0) / cell, hu = hw / cell, hv = hd / cell;
+    let lo = y, xa = Infinity, xb = -Infinity, za = Infinity, zb = -Infinity, g;
+    for (let k = 0; k < 4; k++) {
+      const n = (k + 1) & 3, ua = FU[k] * hu, va = FV[k] * hv, ub = FU[n] * hu, vb = FV[n] * hv;
+      const ax = gx + ua * c - va * s, az = gz + ua * s + va * c, dx = gx + ub * c - vb * s - ax, dz = gz + ub * s + vb * c - az;
+      if ((g = this.gridLerp(ax, az, true)) < lo) lo = g;
+      if (ax < xa) xa = ax; if (ax > xb) xb = ax; if (az < za) za = az; if (az > zb) zb = az;
+      // where the edge a → a + (dx, dz) crosses x = i, z = j and the diagonals x − z = i − j
+      if (dx !== 0) for (let L = Math.ceil(Math.min(ax, ax + dx)), e = Math.floor(Math.max(ax, ax + dx)); L <= e; L++) {
+        if ((g = this.gridLerp(L, az + ((L - ax) / dx) * dz, true)) < lo) lo = g;
+      }
+      if (dz !== 0) for (let L = Math.ceil(Math.min(az, az + dz)), e = Math.floor(Math.max(az, az + dz)); L <= e; L++) {
+        if ((g = this.gridLerp(ax + ((L - az) / dz) * dx, L, true)) < lo) lo = g;
+      }
+      const da = ax - az, dd = dx - dz;
+      if (dd !== 0) for (let L = Math.ceil(Math.min(da, da + dd)), e = Math.floor(Math.max(da, da + dd)); L <= e; L++) {
+        const q = (L - da) / dd;
+        if ((g = this.gridLerp(ax + q * dx, az + q * dz, true)) < lo) lo = g;
+      }
+    }
+    for (let j = Math.ceil(za), je = Math.floor(zb); j <= je; j++) for (let i = Math.ceil(xa), ie = Math.floor(xb); i <= ie; i++) {
+      const dx = i - gx, dz = j - gz;
+      if (Math.abs(dx * c + dz * s) > hu || Math.abs(dz * c - dx * s) > hv) continue; // (outside the rectangle)
+      if ((g = this.gridLerp(i, j, true)) < lo) lo = g;
+    }
+    return { y, skirt: y - lo };
+  }
+
+  buildSmoothGeometry() { return buildSmoothGeometry(this); }
+  buildSmoothSides() { return buildSmoothSides(this); }
 
   buildGeometry() {
     const { nx, nz, cell, H, x0, z0 } = this;
@@ -214,6 +281,7 @@ export function terrainMaterial(textures, meta, palette) {
     uOrigin: { value: new THREE.Vector2(meta.map.x0, meta.map.z0) },
     uSize: { value: new THREE.Vector2(meta.map.x1 - meta.map.x0, meta.map.z1 - meta.map.z0) },
     uLayerH: { value: 15 },
+    uSmooth: { value: 0 }, // 1 on the continuous surface: steep slopes are ground, not the walls of the boards
     cBase: { value: new THREE.Color() }, cRoad: { value: new THREE.Color() }, cRoadMajor: { value: new THREE.Color() },
     cWater: { value: new THREE.Color() }, cPark: { value: new THREE.Color() }, cForest: { value: new THREE.Color() },
     cGrounds: { value: new THREE.Color() }, cSand: { value: new THREE.Color() }, cFarm: { value: new THREE.Color() },
@@ -240,7 +308,7 @@ export function terrainMaterial(textures, meta, palette) {
 varying vec3 vWPos;
 uniform sampler2D tA, tB, tC;
 uniform vec2 uOrigin, uSize;
-uniform float uLayerH;
+uniform float uLayerH, uSmooth;
 uniform vec3 cBase, cRoad, cRoadMajor, cWater, cPark, cForest, cGrounds, cSand, cFarm, cRail, cWall, cMark;
 uniform vec4 uMarks[8];
 uniform int uMarkCount;
@@ -262,7 +330,7 @@ vec3 gA = texture2D(tA, guv).rgb;
 vec3 gB = texture2D(tB, guv).rgb;
 vec3 gC = texture2D(tC, guv).rgb;
 vec3 wn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
-float isWall = 1.0 - smoothstep(0.35, 0.7, abs(wn.y));
+float isWall = (1.0 - smoothstep(0.35, 0.7, abs(wn.y))) * (1.0 - uSmooth);
 float waterW = smoothstep(0.25, 0.6, gA.r) * (1.0 - isWall);
 vec3 gcol = cBase;
 gcol = mix(gcol, cForest, smoothstep(0.2, 0.8, gB.r));
@@ -296,14 +364,16 @@ if (uOverlayOn > 0.5) {
 // the coverage simulation (street level); walls of the terrain layers only lightly. With patterns on (colour
 // vision setting), class outlines and hatching on the worst class; their derivatives are taken here, outside
 // any branch.
-vec2 simW = fwidth(guv * uSimSize);
-float simFw = fwidth(vWPos.x + vWPos.z);
-vec4 simc = simColor(guv);
+// The simulation has its own frame (uSimFrame: the scene itself in Kyoto, a fixed area in the Japan mode)
+vec2 simL = simLocal(vWPos.xz), simUV = simUvOf(simL);
+vec2 simW = fwidth(simUV * uSimSize);
+float simFw = fwidth(simL.x + simL.y);
+vec4 simc = simColor(simUV);
 if (simc.a > 0.0) {
   overlayC = simc.rgb; overlayA = simc.a;
   if (uSimPattern > 0.5) {
-    if (simCls > 4.5 && simCls < 5.5) overlayC = mix(overlayC, simInk(overlayC), 0.7 * simHatch(vWPos.xz, simFw));
-    float e = simEdge(guv, simW);
+    if (simCls > 4.5 && simCls < 5.5) overlayC = mix(overlayC, simInk(overlayC), 0.7 * simHatch(simL, simFw));
+    float e = simEdge(simUV, simW);
     overlayC = mix(overlayC, SIM_INK, 0.45 * e); overlayA = max(overlayA, 0.9 * e);
   }
   overlayA *= mix(1.0, 0.55, isWall) * (1.0 - 0.4 * waterW);
@@ -326,12 +396,19 @@ totalEmissiveRadiance += vec3(1.0, 0.45, 0.12) * mk * uNight * 2.2; // the 大 b
 totalEmissiveRadiance += overlayC * overlayA * uNight * 0.45; // the overlay stays readable at night`);
   };
   mat.userData.uniforms = u;
-  mat.customProgramCacheKey = () => 'terrain-v6';
+  mat.customProgramCacheKey = () => 'terrain-v7';
   return mat;
 }
 
+// Switch a terrain material between the boards (flat-shaded: that geometry has no normals) and the smooth
+// surface (vertex normals). Swap the mesh's geometry in the same frame.
+export function setTerrainSmooth(mat, on) {
+  mat.userData.uniforms.uSmooth.value = on ? 1 : 0;
+  if (mat.flatShading === !!on) { mat.flatShading = !on; mat.needsUpdate = true; }
+}
+
 export function sidesMaterial(layerH) {
-  const u = { uLayerH: { value: layerH }, cSide: { value: new THREE.Color(0xf1ede6) } };
+  const u = { uLayerH: { value: layerH }, uSmooth: { value: 0 }, cSide: { value: new THREE.Color(0xf1ede6) } };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
@@ -339,12 +416,13 @@ export function sidesMaterial(layerH) {
       .replace('#include <common>', '#include <common>\nvarying float vY;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = transformed.y;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vY;\nuniform float uLayerH;\nuniform vec3 cSide;')
+      .replace('#include <common>', '#include <common>\nvarying float vY;\nuniform float uLayerH, uSmooth;\nuniform vec3 cSide;')
       .replace('#include <color_fragment>', `#include <color_fragment>
 float f = fract(vY / uLayerH);
 float fw = fwidth(vY / uLayerH);
 float joint = 1.0 - smoothstep(0.0, 1.5 * fw + 0.004, min(f, 1.0 - f));
-diffuseColor.rgb *= cSide * (1.0 - 0.18 * joint);`);
+// no card joints on the smooth block (mix keeps the stepped value bit-exact at uSmooth = 0)
+diffuseColor.rgb *= cSide * mix(1.0 - 0.18 * joint, 1.0, uSmooth);`);
   };
   mat.userData.uniforms = u;
   return mat;

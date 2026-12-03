@@ -1,6 +1,8 @@
 // Drive-test points: every GPS fix of an imported measurement log (src/rf/measure.js) as a dot in the colour
 // of its measured RSRP class, the same classes and colours as the simulation's signal map, so that measured
 // and simulated can be compared by eye. A white ring keeps the dots apart from the coverage underneath.
+// Points are in the frame of their rows (r.x, r.z); the layer goes into the object passed as `scene` (the Kyoto
+// scene, or a group mapping that frame into the scene); refreshHeights() puts them on the drawn ground again.
 
 import * as THREE from 'three';
 import { MODES } from '../rf/display.js';
@@ -64,4 +66,17 @@ export class DriveLayer {
   setVisible(on) { this.points.visible = on && this.rows.length > 0; }
   clear() { this.rows = []; this.points.geometry.dispose(); this.points.geometry = new THREE.BufferGeometry(); this.points.visible = false; }
   update(view) { if (this.points.visible) this.points.material.uniforms.uPx.value = view.renderer.getPixelRatio(); }
+  // the drawn ground under the points, read again (a host whose ground streams in). idx: the rows whose ground may
+  // have changed (default: all; a host that knows where the ground changed passes only those, a few at a time)
+  refreshHeights(idx = null) {
+    const P = this.points.geometry.attributes.position;
+    if (!P || !this.rows.length) return;
+    if (idx) for (const i of idx) { const r = this.rows[i]; if (r) P.setY(i, this.terrain.surfaceY(r.x, r.z) + 3); }
+    else this.rows.forEach((r, i) => P.setY(i, this.terrain.surfaceY(r.x, r.z) + 3));
+    P.needsUpdate = true;
+  }
+  dispose() {
+    this.points.parent?.remove(this.points);
+    this.points.geometry.dispose(); this.points.material.dispose();
+  }
 }

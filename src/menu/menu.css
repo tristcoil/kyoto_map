@@ -1,0 +1,106 @@
+/* The main menu, over the filmed Kyoto model. The map's system (style.css tokens): one type family, warm neutrals,
+   one accent, cards with one radius and shadow. Motion is slow and quiet; prefers-reduced-motion turns it off. */
+
+body.app-menu { overflow: hidden; background: linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%); }
+.mn-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; opacity: 0; transition: opacity 1.6s var(--ease); }
+.mn-canvas.on { opacity: 1; }
+.mn-root { position: fixed; inset: 0; z-index: 10; pointer-events: none; color: var(--text); }
+.mn-root > * { pointer-events: auto; }
+.mn-scrim, .mn-dip { pointer-events: none !important; }
+
+/* legibility: the page colour behind the menu, fading out over the model */
+.mn-scrim { position: absolute; inset: 0; background:
+  linear-gradient(90deg, color-mix(in srgb, var(--bg) 96%, transparent) 0, color-mix(in srgb, var(--bg) 88%, transparent) 330px, color-mix(in srgb, var(--bg) 45%, transparent) 480px, transparent 680px); }
+/* cuts between shots, and leaving for a mode: a dip to the page colour */
+.mn-dip { position: absolute; inset: 0; background: var(--bg); opacity: 0; transition: opacity 0.5s var(--ease); }
+.mn-root.dip .mn-dip { opacity: 1; }
+.mn-root.out .mn-dip { opacity: 1; transition-duration: 0.3s; }
+.mn-root.out .mn { opacity: 0; transition: opacity 0.25s; }
+
+/* ---------------------------------------------------------------- the menu column */
+.mn { position: absolute; left: 0; top: 0; bottom: 0; width: 480px; padding: 64px 56px 36px 64px; display: flex; flex-direction: column; }
+.mn-mark { width: 40px; height: 40px; display: block; }
+.mn-title { margin: 22px 0 0; font: 600 60px/1 var(--font); letter-spacing: -0.03em; }
+.mn-tag { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+
+.mn-list { margin-top: 52px; display: flex; flex-direction: column; gap: 30px; }
+.mn-gl { margin: 0 0 6px 30px; font-size: 12.5px; font-weight: 500; color: var(--text-3); }
+.mn-item { position: relative; display: grid; grid-template-columns: 30px 1fr auto; align-items: baseline; column-gap: 0; padding: 7px 0 7px; color: inherit; text-decoration: none; border-radius: var(--r-2); outline: none; }
+/* the accent: a short bar left of the highlighted title */
+.mn-item::before { content: ''; position: absolute; left: -16px; top: 13px; width: 3px; height: 26px; border-radius: 2px; background: var(--accent); transform: scaleY(0); transition: transform 0.25s var(--ease); }
+.mn-item[aria-selected='true']::before { transform: scaleY(1); }
+/* focus follows the highlight (the accent bar and the bright title), so no extra ring */
+.mn-item:focus-visible { box-shadow: none; }
+.mn-k { font: 500 12px/1 var(--mono); color: var(--text-3); transition: color 0.2s; }
+.mn-item[aria-selected='true'] .mn-k { color: var(--accent-text); }
+.mn-t { display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; color: var(--text-3); transition: color 0.2s, transform 0.25s var(--ease); }
+.mn-item:hover .mn-t { color: var(--text-2); }
+.mn-item[aria-selected='true'] .mn-t { color: var(--text); transform: translateX(4px); }
+.mn-last { align-self: center; padding: 2px 7px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-text); font: 500 11px/1.4 var(--font); font-style: normal; letter-spacing: 0; white-space: nowrap; }
+.mn-go { align-self: center; opacity: 0; transition: opacity 0.2s; }
+.mn-go kbd { font-size: 11px; }
+.mn-item[aria-selected='true'] .mn-go { opacity: 1; }
+/* the highlighted mode unfolds: what it is, and its numbers */
+.mn-more { grid-column: 2 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.32s var(--ease); }
+.mn-item[aria-selected='true'] .mn-more { grid-template-rows: 1fr; }
+.mn-more-in { overflow: hidden; min-height: 0; transform: translateX(4px); }
+.mn-d { display: block; max-width: 350px; margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--text-2); opacity: 0; transition: opacity 0.25s; }
+.mn-meta { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 8px 0 4px; font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.25s; }
+.mn-meta span + span::before { content: '·'; margin: 0 8px; }
+.mn-item[aria-selected='true'] .mn-d, .mn-item[aria-selected='true'] .mn-meta { opacity: 1; transition-delay: 0.08s; }
+
+.mn-foot { margin-top: auto; padding-top: 28px; font-size: 12px; color: var(--text-3); }
+.mn-keys { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.mn-keys span { display: inline-flex; align-items: center; gap: 4px; }
+.mn-keys kbd { min-width: 18px; height: 18px; font-size: 10.5px; }
+.mn-credit { margin-top: 10px; line-height: 1.5; }
+
+/* ---------------------------------------------------------------- over the model: the light, the shot, loading */
+.mn-top { position: absolute; top: 24px; right: 24px; display: flex; gap: 8px; }
+.mn-tb { height: 38px; padding: 0 14px 0 11px; border-radius: 19px; display: inline-flex; align-items: center; gap: 7px; background: var(--bg); box-shadow: var(--shadow); font-size: 13px; font-weight: 500; color: var(--text); }
+.mn-tb:hover { background: var(--bg-2); }
+.mn-tb .ico { width: 17px; height: 17px; color: var(--text-2); }
+.mn-tb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.mn-cap { position: absolute; right: 24px; bottom: 24px; width: 300px; padding: 13px 16px 15px; border-radius: var(--r); background: var(--bg); box-shadow: var(--shadow); overflow: hidden; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+.mn-cap[hidden] { display: block; opacity: 0; transform: translateY(6px); }
+.mn-root.dip .mn-cap { opacity: 0; transform: translateY(4px); }
+.mn-cap-ja { font: 500 12px/1.3 var(--font-ja); color: var(--text-3); letter-spacing: 0.04em; }
+.mn-cap-t { margin-top: 2px; }
+.mn-cap-t b { display: block; font-size: 15px; font-weight: 600; }
+.mn-cap-t span { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
+.mn-cap-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
+.mn-cap-bar b { display: block; height: 100%; background: var(--text-3); transform-origin: left; transform: scaleX(0); }
+
+.mn-load { position: absolute; right: 28px; bottom: 28px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-size: 12.5px; color: var(--text-2); transition: opacity 0.5s; }
+.mn-load i { display: block; width: 160px; height: 2px; border-radius: 1px; background: var(--line-2); overflow: hidden; }
+.mn-load b { display: block; height: 100%; width: 0; background: var(--text-2); transition: width 0.3s; }
+.mn-load.done { opacity: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------------- the intro: the title, then the modes in turn */
+.mn-head, .mn-gl, .mn-item, .mn-foot, .mn-top { opacity: 0; transform: translateY(8px); }
+.mn-root.in .mn-head, .mn-root.in .mn-gl, .mn-root.in .mn-item, .mn-root.in .mn-foot, .mn-root.in .mn-top { opacity: 1; transform: none; transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+.mn-root.in .mn-gl, .mn-root.in .mn-item { transition-delay: calc(0.18s + var(--i, 0) * 0.05s); }
+.mn-root.in .mn-foot, .mn-root.in .mn-top { transition-delay: 0.45s; }
+.mn-root.in .mn-item { transition-property: opacity, transform; }
+.mn-root.in .mn-item[aria-selected='true'] { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-canvas, .mn-dip, .mn-cap, .mn-item::before, .mn-t, .mn-more, .mn-d, .mn-meta { transition: none !important; }
+  .mn-head, .mn-gl, .mn-item, .mn-foot, .mn-top { opacity: 1; transform: none; }
+}
+@media (max-height: 820px) {
+  .mn { padding-top: 40px; }
+  .mn-title { margin-top: 16px; font-size: 48px; }
+  .mn-list { margin-top: 34px; gap: 20px; }
+  .mn-t { font-size: 23px; }
+}
+@media (max-width: 860px) {
+  .mn { width: 100%; padding: 32px 24px 24px; }
+  .mn-scrim { background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent) 0, color-mix(in srgb, var(--bg) 82%, transparent) 34%, color-mix(in srgb, var(--bg) 94%, transparent) 60%, var(--bg) 100%); }
+  .mn-cap, .mn-load { display: none; }
+  .mn-top { top: 16px; right: 16px; }
+  .mn-title { font-size: 44px; }
+}
+/* touch screens: no keys to press */
+@media (pointer: coarse) { .mn-keys, .mn-go { display: none; } }

@@ -2,7 +2,8 @@
 
 This document describes the radio coverage simulation behind the app's *Mobile network* layer (Layers → Mobile
 network, or <kbd>C</kbd>): what the data contains, how the network is reconstructed from it, the propagation
-model, how the model was calibrated, what it cannot know, and how to make it more realistic.
+model, how the model was calibrated, what it cannot know, and how to make it more realistic. The Japan mode runs
+the same simulation, unchanged, on any area of Japan: §9 says what it is given there and how it compares.
 
 **The same explanation is in the game.** In the *Mobile network* panel, *How the simulation works* opens an
 illustrated explainer of every step; its figures are drawn by the same code as the map, from the run on screen.
@@ -19,7 +20,9 @@ Code: `src/rf/physics.js` (every formula, with its source), `src/rf/path.js` (on
 budget, 3D path and beams), `scripts/rf-check.mjs` and `scripts/rf-calib.mjs` (checks), `scripts/fetch-cells.mjs` (data and reconstruction), `scripts/fetch-plateau.mjs` and
 `scripts/fetch-dem5.mjs` (surveyed buildings and terrain), `src/rf/engine.js` (surface model, link budget, GPU
 propagation, statistics), `src/rf/traffic.js` (traffic and load by hour), `src/rf/measure.js` (drive-test logs
-and calibration), `src/rf/display.js` (maps), `src/world/cells.js` and `src/world/drive.js` (map layers).
+and calibration), `src/rf/display.js` (maps), `src/world/cells.js` and `src/world/drive.js` (map layers),
+`src/net/panel.js` (the panel, shared by the Kyoto and Japan modes), `src/japan/rf/` (the Japan mode's simulation
+areas, §9).
 
 ## 1. Starting point: what the data is, and is not
 
@@ -89,7 +92,7 @@ Result: **1,765 masts, 3,904 antennas** (docomo 405 / 831, au 333 / 703, SoftBan
 
 | Parameter | Estimate | Why |
 |---|---|---|
-| Height | tallest roof within 45 m + 4 m, kept between 20 and 35 m; no roof ≥ 6 m: 25 m tower; lone cells 12 m | Kyoto's height limits (31 m in the centre); calibration (§5) found heights matter little |
+| Height | tallest roof within 45 m + 4 m, kept between 20 and 35 m, but never below the roof of the site's own building + 4 m; no roof ≥ 6 m: 25 m tower; lone cells 12 m | Kyoto's height limits (31 m in the centre); calibration (§5) found heights matter little |
 | Azimuth | bearing mast → measured centre; unknown on lone cells | §2.1 |
 | Downtilt | atan((h − 1.5) / r_edge) + 0.5 × vertical beamwidth, r_edge = 0.6 × distance to the next mast (150–1500 m), max 14° | aims the upper half-power beam at the cell edge |
 | Power | reference signal per resource element (RS EPRE): LTE 46 dBm over the carrier's subcarriers (≈ 15–16.5 dBm), 1 dB feeder loss | typical macro set-up |
@@ -148,7 +151,9 @@ A = −min(−(A_H + A_V), A_m), with φ the angle off the azimuth and θ the de
 **Path loss**, along the vertical profile from the receiver to the antenna. Samples every 5 m near the
 receiver (streets, facades), growing 7% per step to at most 20 m, never so sparse that they run out before
 the antenna (up to 512 per path); steps above 7.5 m read a 20 m grid that keeps the tallest roof of each
-cell:
+cell, as a bound: wherever that bound (or crowns, or the terrain) could come within reach of the ray (ν > −0.78),
+the step is re-sampled every 5 m, so narrow streets stay open and crests are not clipped
+([propagation-findings.md](propagation-findings.md) F1):
 
     PL = FSPL(d3D) + L_terrain + L_urban + L_foliage (+ L_BEL + 0.5 dB/m inside)
 
@@ -168,13 +173,33 @@ cell:
   that level is taken from the 3GPP TR 38.901 UMa model, E_s = PL_NLoS − FSPL + c with
   PL_NLoS = max(PL_LoS, 13.54 + 39.08 log10 d3D + 20 log10 fc − 0.6 (hUT − 1.5)) and PL_LoS with its breakpoint
   (effective environment height 1 m); c = 0 dB, the standard's median (the geometry check cannot tell −6 to
-  +3 dB apart). The two paths add as powers: L_urban = −10 log10(10^(−E_b/10) + 10^(−E_s/10)). Terrain shadow is
-  not relieved this way (it stays in L_terrain), only building shadow.
-- **Foliage:** Weissberger's model for the length of the ray inside tree crowns above any roof (≤ 400 m).
-  Crowns are taken from 30% of the tree's height to its top, so a ray at street level passes under them.
-- **Indoors** (cells under a building): the receiver's own building is not a diffraction edge; instead the
-  3GPP TR 38.901 building entry loss (low-loss: 30% glass, 70% concrete; high-loss: IRR glass) plus 0.5 dB
-  per metre to the wall (≤ 25 m). At 2.1 GHz: 12 dB (traditional) or 23 dB (modern glass).
+  +3 dB apart). The two paths add as powers: L_urban = −10 log10(10^(−E_dir/10) + 10^(−E_s/10)).
+- **Terrain in the city** (findings F13): the terrain loss is split at the local roof height, as ITU-R P.2108 §3.1
+  computes a path to the representative clutter height. The large-scale part (the complete method to the receiver
+  raised to the average roof height around, weighted by how built-up the surroundings are) shadows the street's
+  scatterers too and stays outside the urban sum; the rest, relief below the roofs (a river bank, an embankment),
+  joins the buildings' shadow: E_dir = L_d,loc + max(E_b, E_bp). Behind large-scale terrain, the receiver's horizon
+  (where it is a building) is taken as ITU-R P.526-16 §4.3's second edge after the large-scale path's equivalent
+  edge, which Bullington's single edge would merge away; the tapered correction is applied once over the two.
+- **Foliage:** Weissberger's model for the length of the ray inside tree crowns above any roof (≤ 400 m), or
+  diffraction over the crowns (Bullington with the crown tops as obstacles), combined as a union,
+  −10 log(a + b − ab), close to the smaller loss: ITU-R P.833's saturation behind deep woodland (findings F3). Crowns are taken from 30% of
+  the tree's height to its top, so a ray at street level passes under them.
+- **Around a building's sides:** the building that obstructs a path most (the largest ν) also diffracts around
+  its two sides, as ITU-R P.526-16 §5.1 does for a finite-width obstacle. Its silhouette seen from above (its reach
+  across the path at up to 17 cross-sections) gives the corners, the vertices of the string stretched over it;
+  Deygout's method over them gives the loss round each side (a secondary corner within one 5 m cell of the main one
+  counts nothing, from 15 m fully), and the terrain and buildings under the way round add theirs. The roof path and
+  the two side paths add as powers, the side paths fading in over the building's shadow boundary and as it moves
+  away from the antenna (findings F6).
+- **Street-level line of sight** in built-up places (a building within 20 m): beyond the breakpoint
+  4(hBS − 1)(hUT − 1)f/c the road's reflection (an effective ground 1 m up) makes the loss grow 40 dB per decade,
+  3GPP TR 38.901 UMa LoS (findings F7).
+- **Indoors** (cells under a building): the receiver's own building is never a diffraction edge, at any depth;
+  instead the 3GPP TR 38.901 building entry loss (low-loss: 30% glass, 70% concrete; high-loss: IRR glass) plus
+  0.5 dB per metre inside, over two routes added as powers, each outdoor field entering once: the direct or
+  diffracted field through the wall the path crosses (at any depth), and the scattered street field (E_s) through
+  the nearest exterior wall in any of 8 directions (up to 50 m) (findings F4). At 2.1 GHz: 12 dB (traditional) or 23 dB (modern glass).
 
 The steps in figures (all from the in-app explainer):
 
@@ -380,6 +405,9 @@ docomo at 2.1 GHz (`docs/figures/example.json`, exported with the figures):
 
 ## 5. Calibration and validation
 
+The physics on its own, scenario by scenario against exact solutions and the standards, is checked in
+[propagation-validation.md](propagation-validation.md) (the propagation lab, `/?play=lab`).
+
 ### 5.1 Geometry: who serves where
 
 There are **no signal-strength measurements** in the data (OpenCelliD's averageSignal is empty), so absolute
@@ -517,3 +545,176 @@ time, seconds from `.cache/plateau/`) and `node scripts/fetch-dem5.mjs` (GSI til
 | ![One docomo site simulated alone: its footprint and the shadows behind buildings](figures/site-alone.jpg) | ![The same site: line of sight, building shadow, hills, trees](figures/site-cause.jpg) |
 
 ![Clicking a spot: the ray in 3D, coloured by what it crosses, with its Fresnel zone, and the radio path panel](figures/app-path.jpg)
+
+## 9. The Japan mode: the same simulation anywhere in Japan
+
+The Japan mode (`?play=japan`) has the same *Mobile network* layer as the Kyoto model: the masts of the four
+operators, the same panel, map modes, radio-path drawer and explainer, on a simulation area that follows the view.
+How to use it, its code and its checks are in [japan-mode.md](japan-mode.md) §9. This section is about the
+simulation: what it is given there, and how it compares with Kyoto.
+
+**What is the same.** The engine is the same code, its physics unchanged: `src/rf/engine.js` (shader, surface
+model, statistics), `src/rf/physics.js` (every formula), `src/rf/path.js` (the CPU twin), `src/rf/display.js`,
+`src/rf/multiband.js` and `src/rf/traffic.js`. The model's parameters are the ones calibrated in Kyoto (`MODEL`,
+`BANDS`, `UPLINK`, `VARIABILITY`, `TRAFFIC`; §5.1). The masts and antennas of all of Japan were rebuilt with the
+same rules and the same code (§2.1, `scripts/lib/cells-recon.mjs`), and antenna heights, tilts and powers follow
+§2.2. The same two checks run on every area: the GPU against the CPU tracer, and the geometry check of §5.1.
+The method of §2.2 and §4 holds as written; the data of §3 is replaced (§9.2).
+
+**What differs** is the data the engine is given, and the frame it is given in (`src/japan/rf/`).
+
+### 9.1 The simulation area
+
+- **Size.** The result map is 16 × 16 km: 1,600 × 1,600 cells of 10 m in 289 tiles of 96 × 96 (Kyoto's map is
+  14.6 × 12.2 km). The inputs cover 4 km more on every side, 24 × 24 km (`AREA` in `src/japan/rf/area.js`).
+- **Frame.** Each area has its own metric frame, fixed while it exists. Its centre is snapped to 100 m of Web
+  Mercator (`src/japan/tiles.js`), and a point's local metres are x = (mx − mx<sub>c</sub>) · cos φ<sub>c</sub>
+  (east) and z = (my − my<sub>c</sub>) · cos φ<sub>c</sub> (south). Web Mercator is conformal on its sphere, so
+  bearings hold and lengths are true at the centre. Away from the centre the scale drifts as
+  cos φ<sub>c</sub> / cos φ. At the data's edge, 12 km north or south, that is tan φ · 12 km / R: 0.13% at 35° N
+  and 0.19% at 45° N. Against the WGS84 ellipsoid, Web Mercator scaled by cos φ is also ≈0.34% long north–south and
+  ≈0.11% short east–west at 35° N (the 0.1–0.3% that [japan-data.md](japan-data.md) §11 found in the masts'
+  positions). The worst case over Japan's latitudes is about 0.6% north–south, which changes the free-space loss
+  by 0.05 dB.
+- **On screen.** The 3D view's origin follows the camera. The result is draped through a uniform that maps the
+  scene into the area's metres (`SIM.uSimFrame`, kept in step every frame by `RfArea.syncFrame()`) and is drawn
+  only inside the map (`SIM.uSimClip`). The masts, the radio path and the drive-test points are drawn in a group
+  whose matrix does the same.
+- **Why the margin.** The shader reads terrain and surface from textures clamped at their edges, so a profile
+  that left them would read the edge values again and again. A run therefore uses only antennas inside the data,
+  and every path between one of them and a cell of the map lies on the rasters. The 4 km margin holds the masts
+  near the map but outside it, which still serve and interfere inside it. A mast's distance to its nearest
+  neighbour, which sets its tilt (§2.2), is measured over all of Japan, so masts near the data's edge keep their
+  tilt. Masts farther out are left out, while the bands reach further (`radius` in `BANDS`: 9 km at 700 and
+  800 MHz, 6 km at 2.1 GHz, 4–4.5 km at 3.5–4.5 GHz). Near the map's edges, coverage and interference from beyond
+  the margin are therefore missing (§9.5).
+- **At most 4,095 antennas per operator.** A run numbers one operator's antennas, and the shader stores a cell's
+  best and second-best server in one 32-bit float, best + 4096 · (second + 1). That value stays an exact integer
+  (below 2²⁴) for at most 4,095 antennas. Where an operator has more inside the data, the area is made smaller
+  before anything is built (`RfArea.fit`). The map size starts at 16 km and steps down by 2 km, to 4 km at least.
+  At each size the margin is tried at 4, 3, 2 and 1.5 km, and the first pair on which every operator fits is
+  used. Central Tokyo gets an 8 × 8 km map with a 1.5 km margin; there Rakuten has 4,029 antennas. The side card
+  says so ("Simulation area: 8 × 8 km, not 16 × 16: more than 4,095 antennas of one operator around here"), and so
+  does the explainer. If not even a 4 km map with a 1.5 km margin fits, no area is made, and a message says why.
+
+### 9.2 The inputs
+
+A module worker builds the inputs per area (`src/japan/rf/worker.js`) from the same data folder the 3D view
+streams. It starts when the panel asks for them: the panel prefetches them when the layer opens, and a run that
+starts earlier waits for them. On the main thread, the textures are made and uploaded to the GPU in bands of at
+most 2 MB, spread over many frames (about 50 for a 16 km area).
+
+| Input | Kyoto mode (§3) | Japan mode |
+|---|---|---|
+| Terrain | GSI DEM5A, 5 m laser survey; DEM10B in its gaps | GSI DEM10B from the [`dem_png`](https://maps.gsi.go.jp/development/demtile.html) zoom-14 tiles (`<data>/src/dem/14/`), one value per pixel, unsmoothed: ≈7.8 m at 35° N. Pixels without data are the sea, at 0 m; a gap inside land is filled from the tile's grid. Where a tile's PNG is missing, that tile reads the 3D tiles' own 129-node grid instead (DEM10B smoothed over ≈22 m), and the explainer counts such tiles. Stored as 32-bit floats where the GPU can filter them, else as half floats as in Kyoto. Never the drawn steps ([terrain.md](terrain.md)) |
+| Buildings | PLATEAU footprints (Kyoto City 2025) rasterised at 5 m; the model's blocks elsewhere | the Japan tiles' buildings. Each footprint is split into rectangles (`decompose()`), each at the building's true height: PLATEAU's survey, else OpenStreetMap's height or storeys, else an estimate from type and size ([japan-mode.md](japan-mode.md) §2). They are rasterised with the engine's own `rasterRect` on the same 5 m grid. The 3D view draws them 1.3× taller; the simulation does not |
+| Temples, shrines, castles | walls plus half the roof | the same rule, from the tiles' records |
+| Trees | the model's trees, as crowns | the 3D view's trees, placed by the Kyoto rules from the tiles' land cover, as crowns of the same shape (1.6 r + 4 m tall, at most 24 m) |
+| Floor area by use (traffic model, §4.3) | PLATEAU's use codes and floor areas | **an estimate**: footprint × storeys, the storeys from the height (3.0 m homes, 3.5 m shops and civic buildings, 4.4 m industry), the use from the building's type; on the same 50 m grid, over the map |
+| Masts and antennas | `public/data/cells.json` (the Kyoto box) | `out/cells/` (all of Japan, [japan-data.md](japan-data.md) §11): those inside the data, in the area's metres |
+
+Three areas, measured with `scripts/japan/rf-check.mjs` at 2.1 GHz:
+
+| | Kyoto | Central Tokyo | Matsumoto |
+|---|---|---|---|
+| Centre | 35.010° N, 135.735° E | 35.681° N, 139.767° E | 36.238° N, 137.972° E |
+| Map + margin | 16 km + 4 km | 8 km + 1.5 km (made smaller) | 16 km + 4 km |
+| Elevation tiles, all from their PNG | 169 | 42 | 169 |
+| Elevation in the data | 5.9 to 946 m | −2.3 to 40.5 m | 516 to 2,016 m |
+| Building rectangles; height surveyed / OSM / estimated | 683,782; 77.9 / 3.2 / 18.9% | 781,902; 98.5 / 0.1 / 1.4% | 264,291; 97.9 / 0.1 / 2.0% |
+| Temple, shrine and castle buildings | 7,802 | 3,270 | 382 |
+| Tree crowns | 1,409,457 | 41,473 | 1,226,572 |
+| Masts / antennas in the data | 2,968 / 6,035 | 3,763 / 11,419 | 446 / 534 |
+| Measured cell centres (≥ 3 reports) | 8,622 | 24,065 | 554 |
+| Inputs built (worker) | 7.7 s | 2.2 s | 6.2 s |
+| GPU memory | ≈169 MB | ≈39 MB | ≈170 MB |
+| Whole-area run, one operator | 32–34 s | 6–15 s | 15–23 s |
+
+The times were measured in headless Chromium on the Radeon 780M while other jobs loaded the machine. The Kyoto
+mode's own whole-map run took 30–34 s per operator, measured the same way, so compare these times with each
+other, not with the figures in §4.3. Main-thread costs are in [japan-mode.md](japan-mode.md) §9.5.
+
+### 9.3 GPU against CPU
+
+As in §4.3 (*CPU twin*), the best server's RSRP at random cells, traced again on the CPU (`scripts/rf-check.mjs` for
+the Kyoto mode, `scripts/japan/rf-check.mjs` for the areas):
+
+| | p99, flat ground | p99, slopes > 10% | p99, all | max | another antenna better | NaN |
+|---|---|---|---|---|---|---|
+| Kyoto mode | 0.006 dB | 0.030 dB | 0.021 dB | 0.072 dB | 0 | 0 |
+| Japan, Kyoto area | 0.012 dB | 0.100 dB | 0.073 dB | 0.170 dB | 0 | 0 |
+| Japan, central Tokyo | 0.001 dB | 0.002 dB | 0.002 dB | 0.005 dB | 0 | 0 |
+| Japan, Matsumoto | 0.004 dB | 0.079 dB | 0.033–0.043 dB | 0.079 dB | 0 | 0 |
+
+The larger differences come from the terrain, not from the code. The GPU's bilinear filter computes its weights
+with about 8 bits, so between two texels the height it reads differs from the CPU's exact interpolation by up to
+about 1/400 of the rise from one texel to the next. On steep ground near a grazing path, this moves the
+diffraction edge slightly. Flat Tokyo shows almost nothing, and the Kyoto mode shows the same split between flat
+ground and slopes.
+
+### 9.4 The geometry check
+
+The test of §5.1, at 2.1 GHz: the share of measured cell centres where the simulated dominant site is the cell's
+own mast (in brackets, the nearest-mast guess).
+
+| | docomo | au | SoftBank | Rakuten |
+|---|---|---|---|---|
+| Kyoto mode (178 km²) | 66.8% (60.8) | 80.0% (77.5) | 75.5% (71.5) | 80.1% (72.5) |
+| Japan, Kyoto area (256 km²) | 62.6% (58.1) | 80.1% (77.7) | 76.6% (73.2) | 78.8% (71.7) |
+| Japan, central Tokyo (64 km²) | 49.9% (56.1) | 54.8% (58.7) | 63.7% (59.5) | 62.4% (70.7) |
+| Japan, Matsumoto (256 km²) | 90.5% (82.1) | 91.2% (92.0) | 97.4% (98.7) | 92.8% (91.9) |
+
+Measured centres per operator: Kyoto area 1,807 / 1,133 / 2,405 / 848, Tokyo 3,460 / 5,489 / 3,241 / 4,147,
+Matsumoto 84 / 125 / 78 / 111.
+
+- **Kyoto.** au, SoftBank and Rakuten come within 1.3 points of the Kyoto mode. docomo is 4.2 points lower, and
+  the rows below split that gap. About half comes from the larger, hillier area and the antennas beyond the
+  Kyoto box. The other half comes from the data: the tiles' building rectangles instead of PLATEAU's rasterised
+  footprints, DEM10B instead of DEM5A, and the all-of-Japan reconstruction, which reads each cell once where the
+  Kyoto script also reads the tiles' edge copies ([japan-data.md](japan-data.md) §11): 1,497 measured centres
+  against 1,701.
+
+  | docomo, 2.1 GHz | Dominant site | Nearest-mast guess | Centres |
+  |---|---|---|---|
+  | Japan area, the whole 16 km map | 62.6% | 58.1% | 1,807 |
+  | the same run, only the centres inside the Kyoto model's box | 63.9% | 60.2% | 1,530 |
+  | the same rasters, only the antennas inside the box (as the Kyoto model has them) | 64.7% | 61.1% | 1,497 |
+  | Kyoto mode | 66.8% | 60.8% | 1,701 |
+
+- **Central Tokyo.** For docomo, au and Rakuten the simulation does worse than the nearest-mast guess. The model
+  and the reconstruction were tuned in Kyoto, where buildings are low and cell centres lie 100–300 m from their
+  mast. In central Tokyo, the surface holds building heights only up to 153 m (its 8-bit, 0.6 m steps, `QB` in
+  `src/rf/engine.js`), and antennas are capped at 35 m above ground unless they stand on their own building's
+  roof (§2.2). Which of these, if either, explains the gap has not been measured. Until it has, read central
+  Tokyo's maps as less reliable than Kyoto's.
+- **Matsumoto.** A sparse network with few measured centres: the right mast is usually also the nearest one, and
+  both scores are high.
+
+The test is not independent, as in §5.1: the masts and their directions were estimated from the same centres.
+
+### 9.5 What it cannot know, in addition to §6
+
+1. **Thinner data outside the cities.** Over all of Japan, 72% of the masts were seen with a single antenna;
+   in the Kyoto box the share is 36%, in Tokyo's 23 wards and in Osaka 31% ([japan-data.md](japan-data.md) §11).
+   A single antenna has no direction, and the simulation treats it as Kyoto treats its lone cells: an
+   omnidirectional antenna 18 dB below a panel's main lobe, at least 12 m up (§2.2, §4.3). Where the data is thin,
+   coverage is therefore likely underestimated more than in Kyoto.
+2. **The snapshot's age.** OpenCelliD as of 2024-06-14. Since then, 5G has grown and 3G has closed.
+3. **The margin.** Masts more than 4 km beyond the map are not in the run; where the area was made smaller the
+   margin can be less (1.5 km in central Tokyo) (§9.1).
+4. **Estimated inputs.** Building heights are estimated where neither PLATEAU nor OpenStreetMap gives one
+   (18.9% of the rectangles in the Kyoto area, 1.4–2% in Tokyo and Matsumoto). The floor area by use is entirely
+   an estimate. It also looks high: the Kyoto area's map gets 113.9 km² of homes on 256 km² (0.44 km² per km²),
+   while PLATEAU's survey gives the Kyoto model 53.9 km² on its 178 km², mostly built-up (0.30). Possible causes
+   are overlapping rectangles and the storey estimate; neither has been checked yet. Loads are relative (§4.3), so
+   a uniform excess cancels out, and only an uneven one shifts load between antennas. The densities and the hourly
+   curves are Kyoto's.
+5. **Bands.** The list of bands per operator (`OP_BANDS`) is the Kansai licence table (§2.3). It has not been
+   checked for other regions.
+6. **Central Tokyo** (§9.4): towers above 153 m are cut at 153 m, and the geometry check is below the nearest-mast
+   guess for three operators.
+7. **No measurements.** As in Kyoto, nothing is calibrated against measured levels; a drive-test log can be
+   imported anywhere in Japan (§5.2).
+
+The heights the simulation reads are the smooth elevation data. The steps on the hills are a drawing
+([terrain.md](terrain.md)), in this mode as in Kyoto.

@@ -25,10 +25,14 @@ class Kit {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y0 + h / 2, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a), new THREE.Vector3(w, h, d));
     this.addGeo(UNIT_BOX, m, rgb);
   }
+  // what addGeo(CylinderGeometry(r1, r0, h, seg), translation) gives, without building one per call (thousands
+  // of torii posts and bamboo canes): x and z don't depend on h, and every y is ±h/2 rounded to float32
   cyl(x, y0, z, r0, r1, h, rgb, seg = 16) {
-    const g = new THREE.CylinderGeometry(r1, r0, h, seg, 1, false);
-    const m = new THREE.Matrix4().makeTranslation(x, y0 + h / 2, z);
-    this.addGeo(g, m, rgb);
+    const t = cylShape(r0, r1, seg), hh = Math.fround(h / 2), ty = y0 + h / 2;
+    for (let i = 0; i < t.length; i += 3) {
+      this.pos.push(t[i] + x, t[i + 1] * hh + ty, t[i + 2] + z);
+      this.col.push(rgb[0], rgb[1], rgb[2]);
+    }
   }
   mesh(opts = {}) {
     const g = new THREE.BufferGeometry();
@@ -46,7 +50,15 @@ totalEmissiveRadiance += diffuseColor.rgb * uNight * 0.7;`);
     return mesh;
   }
 }
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); // once, not in every addGeo
+// cylinder vertices per (r0, r1, seg), made 2 tall so each y is just its end: +1 top, -1 bottom
+const CYL = new Map();
+function cylShape(r0, r1, seg) {
+  const k = `${r0},${r1},${seg}`;
+  let t = CYL.get(k);
+  if (!t) CYL.set(k, (t = new THREE.CylinderGeometry(r1, r0, 2, seg, 1, false).toNonIndexed().attributes.position.array));
+  return t;
+}
 
 // fine detail (thousands of torii, the bamboo) is drawn only within `dist` of the camera
 function lod(mesh, dist) {

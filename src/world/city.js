@@ -24,7 +24,7 @@ export function parseBuildings(buf) {
 }
 
 // unit box from y=0..1 (no bottom), x,z in [-0.5, 0.5]
-function boxGeometry() {
+export function boxGeometry() {
   const g = new THREE.BoxGeometry(1, 1, 1);
   g.translate(0, 0.5, 0);
   // drop the bottom face (indices 12..17 in BoxGeometry order: +x,-x,+y,-y,+z,-z)
@@ -39,7 +39,7 @@ function boxGeometry() {
 }
 
 // unit gabled house: walls 0..WALL, ridge along x at y=1, eaves overhang slightly
-function gableGeometry(wall = 0.68, over = 0.06) {
+export function gableGeometry(wall = 0.68, over = 0.06) {
   const pos = [], roof = [];
   const P = (arr, r) => { for (const v of arr) pos.push(...v); for (let i = 0; i < arr.length; i++) roof.push(r); };
   const w = 0.5, d = 0.5;
@@ -75,7 +75,7 @@ export function cityMaterial(roofTint) {
     useShared(shader);
     useSim(shader);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aRoof;\nvarying float vRoof;\nvarying float vH;\nvarying float vWall;\nvarying vec3 vFace;\nvarying vec3 vObjN;\nvarying float vSeed;\nvarying float vTop;\nvarying vec2 vSimUV;\nuniform vec2 uSimOrigin, uSimExt;')
+      .replace('#include <common>', '#include <common>\nattribute float aRoof;\nvarying float vRoof;\nvarying float vH;\nvarying float vWall;\nvarying vec3 vFace;\nvarying vec3 vObjN;\nvarying float vSeed;\nvarying float vTop;\nvarying vec2 vSimUV;\nuniform vec2 uSimOrigin, uSimExt;\nuniform vec3 uSimFrame;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vRoof = aRoof;
 vWall = 1.0 - abs(normal.y);
@@ -86,7 +86,7 @@ vH = transformed.y * isc.y;
 vFace = transformed * isc;
 vTop = isc.y;
 vSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
-vSimUV = ((modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz - uSimOrigin) / uSimExt;
+vSimUV = ((modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz * uSimFrame.x + uSimFrame.yz - uSimOrigin) / uSimExt; // in the simulation's frame (src/rf/display.js)
 #else
 vSimUV = vec2(-1.0);
 vH = transformed.y; vFace = transformed; vTop = 1.0; vSeed = 0.5;
@@ -160,6 +160,7 @@ export function buildCity(list, terrain, { heightScale = 1.25, palette, skip = (
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
       for (const b of arr) { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x); z0 = Math.min(z0, b.z); z1 = Math.max(z1, b.z); }
       mesh.userData.lod = { sizes: Float32Array.from(arr, size), box: [x0, z0, x1, z1], key: -1 };
+      mesh.userData.items = arr; // instance i is arr[i] (regroundCity places them again)
       lodMeshes.push(mesh);
       arr.forEach((b, i) => {
         const { y, skirt } = terrain.footprintY(b.x, b.z, b.w / 2, b.d / 2, b.a);
@@ -182,8 +183,35 @@ export function buildCity(list, terrain, { heightScale = 1.25, palette, skip = (
       count += arr.length;
     }
   }
-  group.userData = { count, material: mat, lodMeshes };
+  group.userData = { count, material: mat, lodMeshes, heightScale };
   return group;
+}
+
+// After the ground changed shape (Terrain: Steps | Smooth): every building again on the drawn surface, by the
+// same placement as buildCity, written into the existing instances (colours, materials and LOD stay).
+export function regroundCity(group, terrain, heightScale = group.userData.heightScale) {
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (const mesh of group.userData.lodMeshes || []) {
+    const arr = mesh.userData.items;
+    if (!arr) continue;
+    arr.forEach((b, i) => {
+      const { y, skirt } = terrain.footprintY(b.x, b.z, b.w / 2, b.d / 2, b.a);
+      const h = b.h * heightScale + skirt + 0.4;
+      p.set(b.x, y - skirt - 0.4, b.z);
+      q.setFromAxisAngle(up, -b.a);
+      s.set(b.w, h, b.d);
+      m4.compose(p, q, s);
+      mesh.setMatrixAt(i, m4);
+    });
+    mesh.instanceMatrix.clearUpdateRanges();
+    mesh.instanceMatrix.needsUpdate = true;
+    // bounds over every building, not only the prefix the LOD draws now (a far chunk may draw none)
+    const n = mesh.count;
+    mesh.count = arr.length;
+    mesh.computeBoundingSphere();
+    mesh.computeBoundingBox?.();
+    mesh.count = n;
+  }
 }
 
 // Level of detail, every frame: in each chunk, leave out the buildings smaller than about `px` screen pixels

@@ -1,6 +1,7 @@
 // Clicks through the interface and saves screenshots: search, the places list, the night switch (and the
-// sunset on the way), the time-of-day, layers and settings popovers, tooltips, quiz, street song, address
-// lesson, a place card with its photo and new seal, the stamp book and kanji collection, the mobile network layer, a departure board, a followed train, the
+// sunset on the way), the time-of-day, layers and settings popovers, tooltips, a place card with its photo
+// and new seal, the stamp book, the mobile network (a site, several sites, combined bands, the whole network,
+// the traffic model, a radio path, the explainer, a drive test), a departure board, a followed train, the
 // train-time accuracy dialog, photo mode; and checks that labels stay pinned while the map turns and that
 // nothing logs an error.
 //   node scripts/ui-check.mjs [outDir]
@@ -84,23 +85,6 @@ await page.keyboard.press('Escape');
 await page.keyboard.press('n'); await wait(3200); // key N: back to day
 check(await page.evaluate(() => document.documentElement.dataset.theme) === 'day', 'day theme again');
 
-await page.click('#m-quiz'); await wait(2400);
-await shot('quiz');
-await page.click('#quiz .q-skip'); await wait(300);
-await page.click('#quiz .q-next'); await wait(1800);
-check(await page.locator('#quiz .q-photo img').count() > 0, 'photo round in the quiz');
-await shot('quiz-photo');
-await page.click('#quiz .q-x');
-
-await page.click('#m-songs'); await wait(2400);
-for (let i = 0; i < 10; i++) { await page.click('#song .sc-next'); await wait(120); }
-await wait(600);
-await shot('song');
-await page.click('#song [data-tab="address"]'); await wait(300);
-await page.click('#song .ex'); await wait(2200);
-await shot('address');
-await page.click('#song .song-x');
-
 await page.evaluate(() => window.__kyoto.select(window.__kyoto.pois.find((p) => p.id === 'fushimi-inari-taisha')));
 await wait(1500);
 await shot('inari'); // the card, the seal landing and the "seal collected" toast
@@ -108,18 +92,43 @@ check(await page.locator('.toast').count() > 0, 'stamp toast');
 await page.keyboard.press('Escape');
 await page.keyboard.press('b'); await wait(500);
 await shot('book');
-await page.click('#m-kanji'); await wait(400);
-await page.click('#book .kj-tile.got'); await wait(300);
-await shot('kanji');
-check(await page.locator('#book .kj-detail').count() > 0, 'kanji detail');
 await page.keyboard.press('Escape');
 
 // the mobile network layer: sites, coverage, a site's details
 await page.keyboard.press('c'); await wait(1200);
 check(await page.isVisible('#network'), 'network panel');
 await shot('network');
-// the layer opens on docomo and computes its coverage for the view by itself
-await page.waitForFunction(() => window.__kyoto.cov.state === 'done' || window.__kyoto.sim.error, null, { timeout: 120000, polling: 250 });
+// the layer opens on the masts alone: nothing is computed until asked
+check(await page.evaluate(() => window.__kyoto.cov.state === 'idle') && await page.isVisible('#network .nw-empty'), 'no coverage until asked');
+// one site: its card with its sectors, then its coverage alone
+await page.evaluate(() => { const K = window.__kyoto, t = K.view.controls.target; let best = null, bd = 1e18; for (const s of K.network.sites) { if (s.op !== 0 || s.nsec < 3) continue; const d = (s.x - t.x) ** 2 + (s.z - t.z) ** 2; if (d < bd) { bd = d; best = s; } } K.pickSite(best); });
+await wait(300);
+check(await page.isVisible('#network .nw-site') && (await page.locator('#network .nw-secrow').count()) >= 3 && await page.isVisible('#sitetags .st-tag'), 'site card with its sectors, tagged on the map');
+await page.click('#network .nw-run');
+await page.waitForFunction(() => window.__kyoto.cov.state === 'done' || window.__kyoto.cov.state === 'error', null, { timeout: 180000, polling: 250 });
+check(await page.evaluate(() => { const K = window.__kyoto; return K.cov.params.site !== null && K.cov.secs.every((t) => t.site === K.sel.sites[0].i); }), 'one site alone');
+// three more sites: their coverage together
+await page.click('#network .nw-add-nb');
+await page.waitForFunction(() => window.__kyoto.cov.state === 'done' && window.__kyoto.cov.params?.sites?.length === 4, null, { timeout: 180000, polling: 250 });
+check(await page.evaluate(() => new Set(window.__kyoto.cov.secs.map((t) => t.site)).size === 4), 'four sites together');
+// two bands combined: the highest usable band, and the readout of every band at a spot
+await page.click('#network [data-combine="1"]');
+await page.click('#network .nw-band[data-band="b28"]');
+await page.waitForFunction(() => window.__kyoto.multi.state === 'done', null, { timeout: 240000, polling: 250 });
+check(await page.evaluate(() => window.__kyoto.multi.summary.bands.length === 2 && window.__kyoto.multi.summary.bands.every((b) => b.km2 > 0)), 'two bands combined');
+await page.click('#network [data-mode="13"]'); await wait(400);
+await shot('bands-top');
+await page.evaluate(() => { const K = window.__kyoto, s = K.sel.sites[0]; K.probeAt(s.x + 300, s.z + 200); }); await wait(400);
+check(await page.evaluate(() => { const K = window.__kyoto, p = K.sim.probe; return p.perBand.length === 2 && Math.abs(K.sim.path.rsrp - p.rsrp) < 0.1; }), 'combined readout: every band, the strongest traced');
+await page.click('.rp-x');
+await page.click('#network [data-combine="0"]'); await wait(200);
+// the whole network, only when asked: docomo's view
+await page.click('#network [data-scope="network"]'); await wait(300);
+check(await page.evaluate(() => window.__kyoto.cov.state === 'idle' && !window.__kyoto.multi.active), 'whole network only when asked');
+await page.click('#network .nw-op[data-op="0"]'); await wait(200);
+await page.click('#network .nw-band[data-band="b1"]'); await wait(200);
+await page.click('#network .nw-run');
+await page.waitForFunction(() => window.__kyoto.cov.state === 'done' && window.__kyoto.cov.params?.site === null || window.__kyoto.sim.error, null, { timeout: 120000, polling: 250 });
 check(await page.evaluate(() => window.__kyoto.cov.params?.op === 0 && !window.__kyoto.cov.coverageArea().all && window.__kyoto.cov.coverageArea().km2 > 1), 'coverage of the view, docomo');
 check(await page.isVisible('#rfcap'), 'caption names the operator on the map');
 // another operator (SoftBank, 2.1 GHz): its own coverage, nothing of docomo's left
@@ -144,6 +153,7 @@ await shot('simulation-server');
 for (const m of [5, 6]) { await page.click(`#network [data-mode="${m}"]`); await wait(300); }
 await shot('simulation-uplink');
 // the traffic model: two passes, then another hour (second pass only)
+await page.click('#network details[data-d="model"] > summary'); await wait(200); // the model settings fold out
 await page.click('#network [data-load="time"]'); await wait(300);
 await page.waitForFunction(() => window.__kyoto.cov.state === 'done' && window.__kyoto.cov.params?.load === 'time' || window.__kyoto.sim.error, null, { timeout: 240000, polling: 250 });
 check(await page.evaluate(() => window.__kyoto.cov.summary?.load?.n > 100 && window.__kyoto.cov.summary.load.median > 0.1), 'traffic model loads');

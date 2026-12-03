@@ -267,7 +267,15 @@ export class Railway {
     const X = new Float32Array(n), Z = new Float32Array(n), Y = new Float32Array(n), S = new Float32Array(n), Fl = new Uint8Array(n);
     for (let i = 0; i < n; i++) { X[i] = L.path[i * 3]; Z[i] = L.path[i * 3 + 1]; Fl[i] = L.path[i * 3 + 2]; }
     for (let i = 1; i < n; i++) S[i] = S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]);
-    // ride on the terrace boards, ramping over steps instead of jumping
+    this.groundProfile(X, Z, S, Y);
+    const stations = L.stations.map((st) => ({ ...st, under: !!st.under }));
+    for (const st of stations) { const p = this.pointAt({ X, Z, Y, S }, st.s); st.x = p.x; st.z = p.z; st.y = p.y; st.dx = p.dx; st.dz = p.dz; }
+    return { ...L, X, Z, Y, S, Fl, n, length: S[n - 1], stations };
+  }
+
+  // track height along a line, into Y: on the drawn ground, ramping over terrace steps instead of jumping
+  groundProfile(X, Z, S, Y) {
+    const n = X.length;
     const raw = new Float32Array(n);
     for (let i = 0; i < n; i++) raw[i] = this.terrain.surfaceY(X[i], Z[i]);
     for (let i = 0; i < n; i++) {
@@ -276,9 +284,20 @@ export class Railway {
       for (let j = i + 1; j < n && S[j] - S[i] < 90; j++) { s += raw[j]; w++; }
       Y[i] = Math.max(raw[i], s / w) + 0.4;
     }
-    const stations = L.stations.map((st) => ({ ...st, under: !!st.under }));
-    for (const st of stations) { const p = this.pointAt({ X, Z, Y, S }, st.s); st.x = p.x; st.z = p.z; st.y = p.y; st.dx = p.dx; st.dz = p.dz; }
-    return { ...L, X, Z, Y, S, Fl, n, length: S[n - 1], stations };
+  }
+
+  // after the ground changed shape (Terrain: Steps | Smooth): tracks, ribbons and stations on the new surface.
+  // Station records change in place (the station labels hold them); the cars follow line.Y every frame.
+  reground() {
+    for (const line of this.lines) {
+      this.groundProfile(line.X, line.Z, line.S, line.Y);
+      for (const st of line.stations) st.y = this.pointAt(line, st.s).y;
+    }
+    for (const r of this.ribbons) { this.group.remove(r); r.geometry.dispose(); r.material.dispose(); }
+    this.ribbons = [];
+    for (const line of this.lines) this.buildRibbons(line); // their width is set again by the next update()
+    if (this.stationMesh) { this.group.remove(this.stationMesh); this.stationMesh.geometry.dispose(); this.stationMesh.material.dispose(); }
+    this.buildStations();
   }
 
   // position, height and heading at chainage s

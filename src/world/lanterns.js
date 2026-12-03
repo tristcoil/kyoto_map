@@ -72,7 +72,7 @@ export function buildLanterns(streets, terrain) {
   const n = pos.length / 3;
   const group = new THREE.Group();
   group.name = 'lanterns';
-  if (!n) return { group, update() {}, count: 0 };
+  if (!n) return { group, update() {}, reground() {}, count: 0 };
 
   // the lanterns themselves: paper cylinders that light up from inside
   const body = new THREE.CylinderGeometry(0.36, 0.36, 0.78, 8, 1);
@@ -119,6 +119,18 @@ export function buildLanterns(streets, terrain) {
       u.uNight.value = night;
       u.uPx.value = pr;
       u.uScale.value = (window.innerHeight * pr * 0.5) / Math.tan(THREE.MathUtils.degToRad(view.camera.fov) / 2);
+    },
+    // after the ground changed shape (Terrain: Steps | Smooth): lanterns and glows at the new street height
+    reground(t = terrain) {
+      for (let i = 0; i < n; i++) {
+        pos[i * 3 + 1] = t.surfaceY(pos[i * 3], pos[i * 3 + 2]) + 3.6;
+        mesh.setMatrixAt(i, m4.makeTranslation(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      g.attributes.position.array.set(pos);
+      g.attributes.position.needsUpdate = true;
+      if (g.boundingSphere) g.computeBoundingSphere();
     },
   };
 }

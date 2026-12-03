@@ -1,0 +1,3408 @@
+{
+ "generated": "2026-12-02",
+ "scenarios": {
+  "open-field": {
+   "title": "Open flat ground",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Along the beam",
+       "n": 549,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 536,
+         "mean": 0.39,
+         "rms": 2.52,
+         "max": -35.93
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 536,
+         "mean": 5.16,
+         "rms": 6.58,
+         "max": 11.48
+        },
+        {
+         "key": "tworayG",
+         "name": "Two rays, average ground",
+         "n": 536,
+         "mean": 0,
+         "rms": 1.29,
+         "max": 4.01
+        }
+       ],
+       "terms": {
+        "excess": 8.18,
+        "Lt": 8.18,
+        "Eb": 0,
+        "Es": 49.42,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.04,
+       "pe": {
+        "ms": 664,
+        "dz": 0.19391,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Along the beam",
+       "n": 549,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 536,
+         "mean": 1.58,
+         "rms": 4.36,
+         "max": -38.91
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 536,
+         "mean": 0.4,
+         "rms": 0.88,
+         "max": 2.85
+        },
+        {
+         "key": "tworayG",
+         "name": "Two rays, average ground",
+         "n": 536,
+         "mean": 1.31,
+         "rms": 2.89,
+         "max": -9.64
+        }
+       ],
+       "terms": {
+        "excess": null,
+        "Lt": null,
+        "Eb": null,
+        "Es": null,
+        "Eu": null,
+        "Lveg": null
+       },
+       "jitter": null,
+       "jitter90": null,
+       "pe": {
+        "ms": 3087,
+        "dz": 0.07004,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Along the beam",
+       "n": 549,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 536,
+         "mean": 2.78,
+         "rms": 5.62,
+         "max": -34.9
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 536,
+         "mean": 0,
+         "rms": 0,
+         "max": -0.02
+        },
+        {
+         "key": "tworayG",
+         "name": "Two rays, average ground",
+         "n": 536,
+         "mean": 2.57,
+         "rms": 4.3,
+         "max": -13.88
+        }
+       ],
+       "terms": {
+        "excess": null,
+        "Lt": null,
+        "Eb": null,
+        "Es": null,
+        "Eu": null,
+        "Lveg": null
+       },
+       "jitter": null,
+       "jitter90": null,
+       "pe": {
+        "ms": 6314,
+        "dz": 0.03997,
+        "dx": 2
+       }
+      }
+     }
+    }
+   }
+  },
+  "antenna": {
+   "title": "Sector antenna and tilt",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "bore": {
+       "name": "Boresight of sector 1",
+       "n": 149,
+       "compare": [
+        {
+         "key": "pattern",
+         "name": "Free space + TR 36.814 pattern",
+         "n": 136,
+         "mean": 0,
+         "rms": 0,
+         "max": 0.02
+        }
+       ],
+       "terms": {
+        "excess": null,
+        "Lt": null,
+        "Eb": null,
+        "Es": null,
+        "Eu": null,
+        "Lveg": null
+       },
+       "jitter": null,
+       "jitter90": null,
+       "pe": null
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "bore": {
+       "name": "Boresight of sector 1",
+       "n": 149,
+       "compare": [
+        {
+         "key": "pattern",
+         "name": "Free space + TR 36.814 pattern",
+         "n": 136,
+         "mean": 0,
+         "rms": 0,
+         "max": 0.02
+        }
+       ],
+       "terms": {
+        "excess": null,
+        "Lt": null,
+        "Eb": null,
+        "Es": null,
+        "Eu": null,
+        "Lveg": null
+       },
+       "jitter": null,
+       "jitter90": null,
+       "pe": null
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "bore": {
+       "name": "Boresight of sector 1",
+       "n": 149,
+       "compare": [
+        {
+         "key": "pattern",
+         "name": "Free space + TR 36.814 pattern",
+         "n": 136,
+         "mean": 0,
+         "rms": 0,
+         "max": 0.02
+        }
+       ],
+       "terms": {
+        "excess": null,
+        "Lt": null,
+        "Eb": null,
+        "Es": null,
+        "Eu": null,
+        "Lveg": null
+       },
+       "jitter": null,
+       "jitter90": null,
+       "pe": null
+      }
+     }
+    }
+   }
+  },
+  "knife-edge": {
+   "title": "A single sharp ridge",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Across the ridge",
+       "n": 368,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 355,
+         "mean": 7.31,
+         "rms": 8.73,
+         "max": -24.24
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 355,
+         "mean": 6.84,
+         "rms": 7.93,
+         "max": 11.29
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 269,
+         "mean": 9.18,
+         "rms": 9.2,
+         "max": 11.32
+        }
+       ],
+       "terms": {
+        "excess": 30.01,
+        "Lt": 30.01,
+        "Eb": 0,
+        "Es": 45.41,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.13,
+       "jitter90": 0.94,
+       "pe": {
+        "ms": 439,
+        "dz": 0.19391,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Across the ridge",
+       "n": 368,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 355,
+         "mean": 10,
+         "rms": 12.73,
+         "max": -24.96
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 355,
+         "mean": 6.8,
+         "rms": 7.93,
+         "max": -11.67
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 269,
+         "mean": 9.24,
+         "rms": 9.26,
+         "max": 9.96
+        }
+       ],
+       "terms": {
+        "excess": 34.5,
+        "Lt": 34.5,
+        "Eb": 0,
+        "Es": 45.41,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.13,
+       "jitter90": 0.88,
+       "pe": {
+        "ms": 2022,
+        "dz": 0.07004,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Across the ridge",
+       "n": 368,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 355,
+         "mean": 1.7,
+         "rms": 8.38,
+         "max": -36.71
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 355,
+         "mean": 6.86,
+         "rms": 8,
+         "max": -12.58
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 269,
+         "mean": 9.29,
+         "rms": 9.31,
+         "max": 9.96
+        }
+       ],
+       "terms": {
+        "excess": 36.99,
+        "Lt": 36.99,
+        "Eb": 0,
+        "Es": 45.41,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.13,
+       "jitter90": 0.88,
+       "pe": {
+        "ms": 4406,
+        "dz": 0.03997,
+        "dx": 2
+       }
+      }
+     }
+    }
+   }
+  },
+  "two-ridges": {
+   "title": "Two ridges",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Across both ridges",
+       "n": 418,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 405,
+         "mean": 7.96,
+         "rms": 9.93,
+         "max": -24.24
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 405,
+         "mean": 4.68,
+         "rms": 5.69,
+         "max": -20.18
+        },
+        {
+         "key": "deygout",
+         "name": "Deygout",
+         "n": 249,
+         "mean": 4.96,
+         "rms": 4.98,
+         "max": 5.67
+        },
+        {
+         "key": "ep",
+         "name": "Epstein–Peterson",
+         "n": 249,
+         "mean": 6.32,
+         "rms": 6.34,
+         "max": 7.14
+        }
+       ],
+       "terms": {
+        "excess": 31.94,
+        "Lt": 31.94,
+        "Eb": 0,
+        "Es": 46.25,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.37,
+       "jitter90": 0.67,
+       "pe": {
+        "ms": 468,
+        "dz": 0.19391,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Across both ridges",
+       "n": 418,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 405,
+         "mean": 7.58,
+         "rms": 10.85,
+         "max": -24.96
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 405,
+         "mean": 5.18,
+         "rms": 6.11,
+         "max": 9.68
+        },
+        {
+         "key": "deygout",
+         "name": "Deygout",
+         "n": 249,
+         "mean": 6.15,
+         "rms": 6.16,
+         "max": 6.74
+        },
+        {
+         "key": "ep",
+         "name": "Epstein–Peterson",
+         "n": 249,
+         "mean": 7.56,
+         "rms": 7.58,
+         "max": 8.53
+        }
+       ],
+       "terms": {
+        "excess": 36.49,
+        "Lt": 36.49,
+        "Eb": 0,
+        "Es": 46.28,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.36,
+       "jitter90": 0.66,
+       "pe": {
+        "ms": 2204,
+        "dz": 0.07004,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Across both ridges",
+       "n": 418,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 405,
+         "mean": 4.3,
+         "rms": 9.05,
+         "max": -36.71
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 405,
+         "mean": 5.67,
+         "rms": 6.6,
+         "max": -11.06
+        },
+        {
+         "key": "deygout",
+         "name": "Deygout",
+         "n": 249,
+         "mean": 7.02,
+         "rms": 7.03,
+         "max": 7.58
+        },
+        {
+         "key": "ep",
+         "name": "Epstein–Peterson",
+         "n": 249,
+         "mean": 8.44,
+         "rms": 8.46,
+         "max": 9.45
+        }
+       ],
+       "terms": {
+        "excess": 38.97,
+        "Lt": 38.97,
+        "Eb": 0,
+        "Es": 46.28,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.36,
+       "jitter90": 0.66,
+       "pe": {
+        "ms": 4804,
+        "dz": 0.03997,
+        "dx": 2
+       }
+      }
+     }
+    }
+   }
+  },
+  "rounded-hill": {
+   "title": "A rounded hill",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Over the hill",
+       "n": 449,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 436,
+         "mean": -6.63,
+         "rms": 16.3,
+         "max": -60.49
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 436,
+         "mean": -6.28,
+         "rms": 14.26,
+         "max": -56.05
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 300,
+         "mean": 10.04,
+         "rms": 10.05,
+         "max": 11.45
+        },
+        {
+         "key": "rounded",
+         "name": "Rounded crest, P.526 §4.2",
+         "n": 260,
+         "mean": -9.78,
+         "rms": 12.5,
+         "max": -38.97
+        }
+       ],
+       "terms": {
+        "excess": 37.46,
+        "Lt": 37.46,
+        "Eb": 0,
+        "Es": 47.44,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.13,
+       "pe": {
+        "ms": 1115,
+        "dz": 0.19391,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Over the hill",
+       "n": 449,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 436,
+         "mean": -11.21,
+         "rms": 23.24,
+         "max": -84.59
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 436,
+         "mean": -12.03,
+         "rms": 22.64,
+         "max": -86.19
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 300,
+         "mean": 10.12,
+         "rms": 10.13,
+         "max": 11.52
+        },
+        {
+         "key": "rounded",
+         "name": "Rounded crest, P.526 §4.2",
+         "n": 260,
+         "mean": -17.03,
+         "rms": 20.3,
+         "max": -60.83
+        }
+       ],
+       "terms": {
+        "excess": 41.97,
+        "Lt": 41.97,
+        "Eb": 0,
+        "Es": 47.46,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.13,
+       "pe": {
+        "ms": 2350,
+        "dz": 0.07004,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Over the hill",
+       "n": 449,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 436,
+         "mean": -16.1,
+         "rms": 28.82,
+         "max": -104
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 436,
+         "mean": -16.19,
+         "rms": 28.61,
+         "max": -107.46
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 300,
+         "mean": 10.14,
+         "rms": 10.15,
+         "max": 11.54
+        },
+        {
+         "key": "rounded",
+         "name": "Rounded crest, P.526 §4.2",
+         "n": 260,
+         "mean": -22.4,
+         "rms": 26.28,
+         "max": -77.45
+        }
+       ],
+       "terms": {
+        "excess": 44.43,
+        "Lt": 44.43,
+        "Eb": 0,
+        "Es": 47.46,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.12,
+       "pe": {
+        "ms": 4887,
+        "dz": 0.03997,
+        "dx": 2
+       }
+      }
+     }
+    }
+   }
+  },
+  "valley": {
+   "title": "A mountain valley",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Up the slope and over",
+       "n": 299,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 286,
+         "mean": -33.44,
+         "rms": 48.21,
+         "max": -95.02
+        }
+       ],
+       "terms": {
+        "excess": 47.32,
+        "Lt": 47.32,
+        "Eb": 0,
+        "Es": 44.75,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.03,
+       "jitter90": 0.66,
+       "pe": {
+        "ms": 737,
+        "dz": 0.19391,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Up the slope and over",
+       "n": 299,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 286,
+         "mean": -51.74,
+         "rms": 71.33,
+         "max": -121.43
+        }
+       ],
+       "terms": {
+        "excess": 51.79,
+        "Lt": 51.79,
+        "Eb": 0,
+        "Es": 44.79,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.03,
+       "jitter90": 0.61,
+       "pe": {
+        "ms": 3581,
+        "dz": 0.07004,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Up the slope and over",
+       "n": 299,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 286,
+         "mean": -62.49,
+         "rms": 85.49,
+         "max": -141.82
+        }
+       ],
+       "terms": {
+        "excess": 54.24,
+        "Lt": 54.24,
+        "Eb": 0,
+        "Es": 44.79,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.03,
+       "jitter90": 0.61,
+       "pe": {
+        "ms": 7336,
+        "dz": 0.03997,
+        "dx": 2
+       }
+      }
+     }
+    }
+   }
+  },
+  "horizon": {
+   "title": "Over the horizon",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Out to sea",
+       "n": 820,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 817,
+         "mean": -0.28,
+         "rms": 0.87,
+         "max": 5.97
+        },
+        {
+         "key": "tworayG",
+         "name": "Two rays, average ground",
+         "n": 817,
+         "mean": 4.94,
+         "rms": 6.67,
+         "max": 13.86
+        }
+       ],
+       "terms": {
+        "excess": 27.53,
+        "Lt": 27.53,
+        "Eb": 0,
+        "Es": 63.78,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.04,
+       "jitter90": 0.08,
+       "pe": {
+        "ms": 5051,
+        "dz": 0.19391,
+        "dx": 10
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Out to sea",
+       "n": 820,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 817,
+         "mean": -0.41,
+         "rms": 1.51,
+         "max": -15.15
+        },
+        {
+         "key": "tworayG",
+         "name": "Two rays, average ground",
+         "n": 817,
+         "mean": 7.12,
+         "rms": 9.58,
+         "max": 20.77
+        }
+       ],
+       "terms": {
+        "excess": 21.9,
+        "Lt": 21.9,
+        "Eb": 0,
+        "Es": 64.43,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.05,
+       "jitter90": 0.06,
+       "pe": {
+        "ms": 11804,
+        "dz": 0.07004,
+        "dx": 10
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Out to sea",
+       "n": 820,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 817,
+         "mean": -0.26,
+         "rms": 1.92,
+         "max": -17.23
+        },
+        {
+         "key": "tworayG",
+         "name": "Two rays, average ground",
+         "n": 817,
+         "mean": 8.8,
+         "rms": 11.76,
+         "max": 25.84
+        }
+       ],
+       "terms": {
+        "excess": 20.28,
+        "Lt": 20.28,
+        "Eb": 0,
+        "Es": 64.99,
+        "Eu": 0,
+        "Lveg": 0
+       },
+       "jitter": 0.06,
+       "jitter90": 0.07,
+       "pe": {
+        "ms": 23073,
+        "dz": 0.03997,
+        "dx": 10
+       }
+      }
+     }
+    }
+   }
+  },
+  "single-building": {
+   "title": "One tall building",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 193,
+         "mean": -9.84,
+         "rms": 14.88,
+         "max": -62.11
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 193,
+         "mean": -10.74,
+         "rms": 13.91,
+         "max": -51.03
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": 0.05,
+         "rms": 2.15,
+         "max": -8.99
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": 1.4,
+         "rms": 4.8,
+         "max": -22.42
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 9.31,
+         "rms": 9.38,
+         "max": 11.54
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 30 m wide",
+         "n": 168,
+         "mean": 11.56,
+         "rms": 11.68,
+         "max": 14.03
+        }
+       ],
+       "terms": {
+        "excess": 25.4,
+        "Lt": 0,
+        "Eb": 23.84,
+        "Es": 40.18,
+        "Eu": 23.74,
+        "Lveg": 0
+       },
+       "jitter": 0.03,
+       "jitter90": 0.11,
+       "pe": {
+        "ms": 470,
+        "dz": 0.19391,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 415,
+        "all": {
+         "n": 168,
+         "mean": 0.64,
+         "rms": 2.94,
+         "max": -14.7
+        },
+        "near": {
+         "n": 14,
+         "mean": -7.84,
+         "rms": 8.59,
+         "max": -14.7
+        },
+        "far": {
+         "n": 154,
+         "mean": 1.41,
+         "rms": 1.65,
+         "max": -2.83
+        }
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 193,
+         "mean": -15.54,
+         "rms": 20.16,
+         "max": -67.61
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 193,
+         "mean": -16.48,
+         "rms": 19.65,
+         "max": -69.72
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": -0.78,
+         "rms": 2.3,
+         "max": -13.16
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": -2.94,
+         "rms": 6.26,
+         "max": -30.25
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 8.61,
+         "rms": 8.71,
+         "max": 10.34
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 30 m wide",
+         "n": 168,
+         "mean": 10.77,
+         "rms": 10.99,
+         "max": 14.46
+        }
+       ],
+       "terms": {
+        "excess": 28.95,
+        "Lt": 0,
+        "Eb": 29.28,
+        "Es": 40.25,
+        "Eu": 28.95,
+        "Lveg": 0
+       },
+       "jitter": 0.03,
+       "jitter90": 0.07,
+       "pe": {
+        "ms": 2239,
+        "dz": 0.07004,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 415,
+        "all": {
+         "n": 168,
+         "mean": -1.6,
+         "rms": 3.64,
+         "max": -16.53
+        },
+        "near": {
+         "n": 14,
+         "mean": -11.31,
+         "rms": 11.68,
+         "max": -16.53
+        },
+        "far": {
+         "n": 154,
+         "mean": -0.72,
+         "rms": 1.43,
+         "max": -6.6
+        }
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 193,
+         "mean": -19.15,
+         "rms": 23.44,
+         "max": -79.52
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 193,
+         "mean": -19.96,
+         "rms": 23.53,
+         "max": -85.46
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": -0.76,
+         "rms": 2.95,
+         "max": -15.55
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": -5.59,
+         "rms": 8.71,
+         "max": -35.41
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 8.65,
+         "rms": 8.84,
+         "max": 10.17
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 30 m wide",
+         "n": 168,
+         "mean": 10.86,
+         "rms": 11.14,
+         "max": 14.54
+        }
+       ],
+       "terms": {
+        "excess": 31.69,
+        "Lt": 0,
+        "Eb": 32.56,
+        "Es": 40.25,
+        "Eu": 31.69,
+        "Lveg": 0
+       },
+       "jitter": 0.04,
+       "jitter90": 0.07,
+       "pe": {
+        "ms": 4767,
+        "dz": 0.03997,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 415,
+        "all": {
+         "n": 168,
+         "mean": -3.36,
+         "rms": 4.82,
+         "max": -17.88
+        },
+        "near": {
+         "n": 14,
+         "mean": -13.48,
+         "rms": 13.72,
+         "max": -17.88
+        },
+        "far": {
+         "n": 154,
+         "mean": -2.44,
+         "rms": 2.86,
+         "max": -9.18
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "rows": {
+   "title": "Rows of houses",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Across the rows (streets only)",
+       "n": 299,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 143,
+         "mean": -18.56,
+         "rms": 20.53,
+         "max": -29.35
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 143,
+         "mean": -17.27,
+         "rms": 17.83,
+         "max": -23.48
+        },
+        {
+         "key": "wi",
+         "name": "COST-231 Walfisch–Ikegami (8.7 dB optimistic)",
+         "n": 143,
+         "mean": 11.15,
+         "rms": 11.35,
+         "max": 14.56
+        },
+        {
+         "key": "p1411",
+         "name": "ITU-R P.1411 over roof-tops",
+         "n": 143,
+         "mean": 1.31,
+         "rms": 2.49,
+         "max": 4.51
+        },
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 143,
+         "mean": -4.25,
+         "rms": 4.85,
+         "max": -8.12
+        }
+       ],
+       "terms": {
+        "excess": 36.77,
+        "Lt": 0.08,
+        "Eb": 37.18,
+        "Es": 41.86,
+        "Eu": 36.77,
+        "Lveg": 0
+       },
+       "jitter": 2.17,
+       "jitter90": 3.53,
+       "pe": {
+        "ms": 671,
+        "dz": 0.19391,
+        "dx": 1
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Across the rows (streets only)",
+       "n": 299,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 143,
+         "mean": -23.81,
+         "rms": 25.73,
+         "max": -35
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 143,
+         "mean": -20.17,
+         "rms": 21.15,
+         "max": -27.95
+        },
+        {
+         "key": "wi",
+         "name": "COST-231 Walfisch–Ikegami (8.7 dB optimistic)",
+         "n": 143,
+         "mean": 6.87,
+         "rms": 7.02,
+         "max": 8.65
+        },
+        {
+         "key": "p1411",
+         "name": "ITU-R P.1411 over roof-tops",
+         "n": 143,
+         "mean": -1.46,
+         "rms": 1.86,
+         "max": -3.11
+        },
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 143,
+         "mean": -2.48,
+         "rms": 3.02,
+         "max": -6.22
+        }
+       ],
+       "terms": {
+        "excess": 39.19,
+        "Lt": 0,
+        "Eb": 42.94,
+        "Es": 41.86,
+        "Eu": 39.19,
+        "Lveg": 0
+       },
+       "jitter": 1.43,
+       "jitter90": 2.84,
+       "pe": {
+        "ms": 3146,
+        "dz": 0.07004,
+        "dx": 1
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Across the rows (streets only)",
+       "n": 299,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 143,
+         "mean": -17.31,
+         "rms": 18.97,
+         "max": -26.45
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 143,
+         "mean": -20.94,
+         "rms": 22.15,
+         "max": -29.56
+        },
+        {
+         "key": "wi",
+         "name": "COST-231 Walfisch–Ikegami (8.7 dB optimistic)",
+         "n": 143,
+         "mean": 1.67,
+         "rms": 1.93,
+         "max": 2.74
+        },
+        {
+         "key": "p1411",
+         "name": "ITU-R P.1411 over roof-tops",
+         "n": 143,
+         "mean": -2.41,
+         "rms": 2.57,
+         "max": -4.34
+        },
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 143,
+         "mean": -1.65,
+         "rms": 2.05,
+         "max": -4.48
+        }
+       ],
+       "terms": {
+        "excess": 40.17,
+        "Lt": 0,
+        "Eb": 45.4,
+        "Es": 41.86,
+        "Eu": 40.17,
+        "Lveg": 0
+       },
+       "jitter": 1.05,
+       "jitter90": 2.18,
+       "pe": {
+        "ms": 7215,
+        "dz": 0.03997,
+        "dx": 1
+       }
+      }
+     }
+    }
+   }
+  },
+  "grid-city": {
+   "title": "City blocks",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "street": {
+       "name": "Along a street (line of sight)",
+       "n": 146,
+       "compare": [
+        {
+         "key": "umaLos",
+         "name": "3GPP UMa LoS",
+         "n": 133,
+         "mean": 0.12,
+         "rms": 4.47,
+         "max": 14.42
+        }
+       ],
+       "terms": {
+        "excess": 11.2,
+        "Lt": 0,
+        "Eb": 0,
+        "Es": 36.07,
+        "Eu": 11.2,
+        "Lveg": 0
+       },
+       "jitter": 0.11,
+       "jitter90": 0.9,
+       "pe": null
+      },
+      "diag": {
+       "name": "Diagonally across blocks",
+       "n": 154,
+       "compare": [
+        {
+         "key": "wi",
+         "name": "COST-231 Walfisch–Ikegami (8.7 dB optimistic)",
+         "n": 72,
+         "mean": 7.58,
+         "rms": 7.83,
+         "max": 9.66
+        },
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 72,
+         "mean": -2.07,
+         "rms": 2.86,
+         "max": -8.28
+        },
+        {
+         "key": "hata",
+         "name": "Okumura–Hata",
+         "n": 26,
+         "mean": 3.29,
+         "rms": 3.87,
+         "max": 7.01
+        }
+       ],
+       "terms": {
+        "excess": 33.87,
+        "Lt": 0,
+        "Eb": 40.19,
+        "Es": 35.85,
+        "Eu": 33.87,
+        "Lveg": 0
+       },
+       "jitter": 0.24,
+       "jitter90": 2.16,
+       "pe": null
+      }
+     },
+     "cloud": {
+      "n": 1500,
+      "los": 0.013333333333333334,
+      "floorDecides": 0.647972972972973,
+      "bins": [
+       {
+        "d": 141.4213562373095,
+        "lo": 100,
+        "hi": 200,
+        "n": 11,
+        "median": 21.74,
+        "sd": 8.88,
+        "p10": -0.02,
+        "p90": 24.35
+       },
+       {
+        "d": 282.842712474619,
+        "lo": 200,
+        "hi": 400,
+        "n": 75,
+        "median": 26.62,
+        "sd": 6.32,
+        "p10": 14.33,
+        "p90": 29.84
+       },
+       {
+        "d": 529.1502622129182,
+        "lo": 400,
+        "hi": 700,
+        "n": 196,
+        "median": 32.07,
+        "sd": 6.48,
+        "p10": 23.2,
+        "p90": 34.22
+       },
+       {
+        "d": 836.6600265340755,
+        "lo": 700,
+        "hi": 1000,
+        "n": 325,
+        "median": 35.38,
+        "sd": 5.43,
+        "p10": 30.75,
+        "p90": 37.03
+       },
+       {
+        "d": 1224.744871391589,
+        "lo": 1000,
+        "hi": 1500,
+        "n": 671,
+        "median": 37.62,
+        "sd": 4.5,
+        "p10": 33.37,
+        "p90": 39.87
+       },
+       {
+        "d": 1816.590212458495,
+        "lo": 1500,
+        "hi": 2200,
+        "n": 219,
+        "median": 39.42,
+        "sd": 2.12,
+        "p10": 36.21,
+        "p90": 41.8
+       }
+      ]
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "street": {
+       "name": "Along a street (line of sight)",
+       "n": 146,
+       "compare": [
+        {
+         "key": "umaLos",
+         "name": "3GPP UMa LoS",
+         "n": 133,
+         "mean": 0.39,
+         "rms": 5.04,
+         "max": 17.59
+        }
+       ],
+       "terms": {
+        "excess": 5.61,
+        "Lt": 0,
+        "Eb": 0,
+        "Es": 38.82,
+        "Eu": 5.61,
+        "Lveg": 0
+       },
+       "jitter": 0.08,
+       "jitter90": 0.88,
+       "pe": null
+      },
+      "diag": {
+       "name": "Diagonally across blocks",
+       "n": 154,
+       "compare": [
+        {
+         "key": "wi",
+         "name": "COST-231 Walfisch–Ikegami (8.7 dB optimistic)",
+         "n": 72,
+         "mean": 2.64,
+         "rms": 2.84,
+         "max": 3.79
+        },
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 72,
+         "mean": -0.97,
+         "rms": 1.45,
+         "max": -5.29
+        },
+        {
+         "key": "hata",
+         "name": "COST-231 Hata (beyond its 2 GHz range)",
+         "n": 26,
+         "mean": -0.09,
+         "rms": 1.19,
+         "max": -2.08
+        }
+       ],
+       "terms": {
+        "excess": 35.47,
+        "Lt": 0,
+        "Eb": 44.67,
+        "Es": 35.85,
+        "Eu": 35.47,
+        "Lveg": 0
+       },
+       "jitter": 0.14,
+       "jitter90": 1.37,
+       "pe": null
+      }
+     },
+     "cloud": {
+      "n": 1500,
+      "los": 0.014666666666666666,
+      "floorDecides": 0.8775372124492558,
+      "bins": [
+       {
+        "d": 141.4213562373095,
+        "lo": 100,
+        "hi": 200,
+        "n": 11,
+        "median": 21.76,
+        "sd": 8.95,
+        "p10": -0.02,
+        "p90": 24.45
+       },
+       {
+        "d": 282.842712474619,
+        "lo": 200,
+        "hi": 400,
+        "n": 75,
+        "median": 27.37,
+        "sd": 6.3,
+        "p10": 15.29,
+        "p90": 30.06
+       },
+       {
+        "d": 529.1502622129182,
+        "lo": 400,
+        "hi": 700,
+        "n": 196,
+        "median": 32.79,
+        "sd": 7.05,
+        "p10": 27.17,
+        "p90": 34.64
+       },
+       {
+        "d": 836.6600265340755,
+        "lo": 700,
+        "hi": 1000,
+        "n": 325,
+        "median": 36.19,
+        "sd": 6.29,
+        "p10": 33.82,
+        "p90": 37.46
+       },
+       {
+        "d": 1224.744871391589,
+        "lo": 1000,
+        "hi": 1500,
+        "n": 671,
+        "median": 38.88,
+        "sd": 4.78,
+        "p10": 36.5,
+        "p90": 40.51
+       },
+       {
+        "d": 1816.590212458495,
+        "lo": 1500,
+        "hi": 2200,
+        "n": 219,
+        "median": 41.12,
+        "sd": 1.33,
+        "p10": 39.06,
+        "p90": 42.39
+       }
+      ]
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "street": {
+       "name": "Along a street (line of sight)",
+       "n": 146,
+       "compare": [
+        {
+         "key": "umaLos",
+         "name": "3GPP UMa LoS",
+         "n": 133,
+         "mean": 0.44,
+         "rms": 5.41,
+         "max": 19.19
+        }
+       ],
+       "terms": {
+        "excess": 17.76,
+        "Lt": 0,
+        "Eb": 20.83,
+        "Es": 22.99,
+        "Eu": 17.76,
+        "Lveg": 0
+       },
+       "jitter": 0.74,
+       "jitter90": 1.23,
+       "pe": null
+      },
+      "diag": {
+       "name": "Diagonally across blocks",
+       "n": 154,
+       "compare": [
+        {
+         "key": "wi",
+         "name": "COST-231 Walfisch–Ikegami (8.7 dB optimistic)",
+         "n": 72,
+         "mean": -3.04,
+         "rms": 3.12,
+         "max": -6.49
+        },
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 72,
+         "mean": -0.61,
+         "rms": 0.94,
+         "max": -3.78
+        },
+        {
+         "key": "hata",
+         "name": "COST-231 Hata (beyond its 2 GHz range)",
+         "n": 26,
+         "mean": -2.83,
+         "rms": 2.95,
+         "max": -4.21
+        }
+       ],
+       "terms": {
+        "excess": 35.63,
+        "Lt": 0,
+        "Eb": 47.1,
+        "Es": 35.85,
+        "Eu": 35.63,
+        "Lveg": 0
+       },
+       "jitter": 0.09,
+       "jitter90": 1.11,
+       "pe": null
+      }
+     },
+     "cloud": {
+      "n": 1500,
+      "los": 0.015333333333333332,
+      "floorDecides": 0.9322951929587001,
+      "bins": [
+       {
+        "d": 141.4213562373095,
+        "lo": 100,
+        "hi": 200,
+        "n": 11,
+        "median": 21.81,
+        "sd": 8.96,
+        "p10": -0.02,
+        "p90": 24.47
+       },
+       {
+        "d": 282.842712474619,
+        "lo": 200,
+        "hi": 400,
+        "n": 75,
+        "median": 27.57,
+        "sd": 6.19,
+        "p10": 16.53,
+        "p90": 30.06
+       },
+       {
+        "d": 529.1502622129182,
+        "lo": 400,
+        "hi": 700,
+        "n": 196,
+        "median": 32.93,
+        "sd": 7.06,
+        "p10": 29.14,
+        "p90": 34.78
+       },
+       {
+        "d": 836.6600265340755,
+        "lo": 700,
+        "hi": 1000,
+        "n": 325,
+        "median": 36.48,
+        "sd": 6.45,
+        "p10": 34.81,
+        "p90": 37.63
+       },
+       {
+        "d": 1224.744871391589,
+        "lo": 1000,
+        "hi": 1500,
+        "n": 671,
+        "median": 39.23,
+        "sd": 4.93,
+        "p10": 37.56,
+        "p90": 40.8
+       },
+       {
+        "d": 1816.590212458495,
+        "lo": 1500,
+        "hi": 2200,
+        "n": 219,
+        "median": 41.57,
+        "sd": 1.01,
+        "p10": 40.15,
+        "p90": 42.68
+       }
+      ]
+     }
+    }
+   }
+  },
+  "city-relief": {
+   "title": "Relief in the city",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "street": {
+       "name": "Along the site’s street, across the relief",
+       "n": 246,
+       "compare": [
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 233,
+         "mean": -18.53,
+         "rms": 20.99,
+         "max": -40.12
+        },
+        {
+         "key": "p2108",
+         "name": "P.2108 §3.1: terrain to the roofs + clutter loss",
+         "n": 233,
+         "mean": -17.03,
+         "rms": 17.76,
+         "max": -27.49
+        },
+        {
+         "key": "flat",
+         "name": "Same city without relief (simulation)",
+         "n": 233,
+         "mean": 9.63,
+         "rms": 14.18,
+         "max": 40.35
+        }
+       ],
+       "terms": {
+        "excess": 26.69,
+        "Lt": 26.69,
+        "Eb": 0,
+        "Es": 40.82,
+        "Eu": 6.69,
+        "Lveg": 0
+       },
+       "jitter": 0.12,
+       "jitter90": 2.3,
+       "pe": null,
+       "relief": {
+        "embankment": {
+         "n": 19,
+         "adds": 3.67,
+         "addsOld": 3.8,
+         "p2108Adds": 0.18,
+         "terrainLarge": 0,
+         "terrainLocal": 6.39,
+         "rasterGap": 1.28,
+         "rasterGapMax": 3.88,
+         "rasterGapOld": 1.14,
+         "rasterGapOldMax": 3.79
+        },
+        "river": {
+         "n": 7,
+         "adds": 16,
+         "addsOld": 16.08,
+         "p2108Adds": 0,
+         "terrainLarge": 0,
+         "terrainLocal": 16.08,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "ridge": {
+         "n": 109,
+         "adds": 14.94,
+         "addsOld": 14.94,
+         "p2108Adds": 25.3,
+         "terrainLarge": 25.24,
+         "terrainLocal": 5.82,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "open": {
+         "n": 55,
+         "adds": -0.11,
+         "addsOld": -0.11,
+         "p2108Adds": 0.16,
+         "terrainLarge": 0,
+         "terrainLocal": 0,
+         "rasterGap": 0.1,
+         "rasterGapMax": 5.24,
+         "rasterGapOld": 0.1,
+         "rasterGapOldMax": 5.24
+        }
+       }
+      },
+      "parallel": {
+       "name": "Along a parallel street (no line of sight)",
+       "n": 246,
+       "compare": [
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 233,
+         "mean": -8.6,
+         "rms": 11.53,
+         "max": -35.03
+        },
+        {
+         "key": "p2108",
+         "name": "P.2108 §3.1: terrain to the roofs + clutter loss",
+         "n": 233,
+         "mean": -6.21,
+         "rms": 9.64,
+         "max": -19.27
+        },
+        {
+         "key": "flat",
+         "name": "Same city without relief (simulation)",
+         "n": 233,
+         "mean": 4.62,
+         "rms": 8.32,
+         "max": 18.14
+        }
+       ],
+       "terms": {
+        "excess": 33.48,
+        "Lt": 24.68,
+        "Eb": 4.37,
+        "Es": 40.2,
+        "Eu": 17.7,
+        "Lveg": 0
+       },
+       "jitter": 0.26,
+       "jitter90": 2.19,
+       "pe": null,
+       "relief": {
+        "embankment": {
+         "n": 19,
+         "adds": -0.45,
+         "addsOld": -0.18,
+         "p2108Adds": 0.11,
+         "terrainLarge": 0,
+         "terrainLocal": 6.41,
+         "rasterGap": 0.58,
+         "rasterGapMax": 3.2,
+         "rasterGapOld": 0.31,
+         "rasterGapOldMax": 3
+        },
+        "river": {
+         "n": 7,
+         "adds": 6.08,
+         "addsOld": 8.18,
+         "p2108Adds": 0,
+         "terrainLarge": 0,
+         "terrainLocal": 16.09,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "ridge": {
+         "n": 109,
+         "adds": 9.29,
+         "addsOld": 3.87,
+         "p2108Adds": 25.34,
+         "terrainLarge": 25.36,
+         "terrainLocal": 5.7,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "open": {
+         "n": 55,
+         "adds": 0,
+         "addsOld": 0,
+         "p2108Adds": 0.04,
+         "terrainLarge": 0,
+         "terrainLocal": 0,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        }
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "street": {
+       "name": "Along the site’s street, across the relief",
+       "n": 246,
+       "compare": [
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 233,
+         "mean": -17.84,
+         "rms": 22.46,
+         "max": -40.12
+        },
+        {
+         "key": "p2108",
+         "name": "P.2108 §3.1: terrain to the roofs + clutter loss",
+         "n": 233,
+         "mean": -22.72,
+         "rms": 23.77,
+         "max": -31.93
+        },
+        {
+         "key": "flat",
+         "name": "Same city without relief (simulation)",
+         "n": 233,
+         "mean": 15.23,
+         "rms": 20.79,
+         "max": 44.83
+        }
+       ],
+       "terms": {
+        "excess": 32.73,
+        "Lt": 32.81,
+        "Eb": 0,
+        "Es": 42.13,
+        "Eu": 5.86,
+        "Lveg": 0
+       },
+       "jitter": 0.12,
+       "jitter90": 3.16,
+       "pe": null,
+       "relief": {
+        "embankment": {
+         "n": 19,
+         "adds": 6.19,
+         "addsOld": 6.48,
+         "p2108Adds": 0.18,
+         "terrainLarge": 0,
+         "terrainLocal": 6.48,
+         "rasterGap": 1.8,
+         "rasterGapMax": 6.01,
+         "rasterGapOld": 1.5,
+         "rasterGapOldMax": 6
+        },
+        "river": {
+         "n": 7,
+         "adds": 18.12,
+         "addsOld": 18.32,
+         "p2108Adds": 0,
+         "terrainLarge": 0,
+         "terrainLocal": 18.32,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "ridge": {
+         "n": 109,
+         "adds": 25.6,
+         "addsOld": 25.6,
+         "p2108Adds": 29.51,
+         "terrainLarge": 29.43,
+         "terrainLocal": 6.1,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "open": {
+         "n": 55,
+         "adds": 0,
+         "addsOld": 0,
+         "p2108Adds": 0.16,
+         "terrainLarge": 0,
+         "terrainLocal": 0,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        }
+       }
+      },
+      "parallel": {
+       "name": "Along a parallel street (no line of sight)",
+       "n": 246,
+       "compare": [
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 233,
+         "mean": -5.12,
+         "rms": 10.61,
+         "max": -40.13
+        },
+        {
+         "key": "p2108",
+         "name": "P.2108 §3.1: terrain to the roofs + clutter loss",
+         "n": 233,
+         "mean": -9.11,
+         "rms": 12.57,
+         "max": -23.73
+        },
+        {
+         "key": "flat",
+         "name": "Same city without relief (simulation)",
+         "n": 233,
+         "mean": 4.61,
+         "rms": 9.47,
+         "max": -27.47
+        }
+       ],
+       "terms": {
+        "excess": 36.26,
+        "Lt": 30.56,
+        "Eb": 4.91,
+        "Es": 40.33,
+        "Eu": 19.61,
+        "Lveg": 0
+       },
+       "jitter": 0.24,
+       "jitter90": 2.88,
+       "pe": null,
+       "relief": {
+        "embankment": {
+         "n": 19,
+         "adds": -1.21,
+         "addsOld": -0.66,
+         "p2108Adds": 0.11,
+         "terrainLarge": 0,
+         "terrainLocal": 6.57,
+         "rasterGap": 0.48,
+         "rasterGapMax": 3.41,
+         "rasterGapOld": -0.07,
+         "rasterGapOldMax": 4.98
+        },
+        "river": {
+         "n": 7,
+         "adds": 6.04,
+         "addsOld": 10.91,
+         "p2108Adds": 0,
+         "terrainLarge": 0,
+         "terrainLocal": 18.34,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "ridge": {
+         "n": 109,
+         "adds": 9.87,
+         "addsOld": 4.19,
+         "p2108Adds": 29.52,
+         "terrainLarge": 29.54,
+         "terrainLocal": 6,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "open": {
+         "n": 55,
+         "adds": 0,
+         "addsOld": 0,
+         "p2108Adds": 0.04,
+         "terrainLarge": 0,
+         "terrainLocal": 0,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        }
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "street": {
+       "name": "Along the site’s street, across the relief",
+       "n": 246,
+       "compare": [
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 233,
+         "mean": -16.85,
+         "rms": 22.74,
+         "max": -40.18
+        },
+        {
+         "key": "p2108",
+         "name": "P.2108 §3.1 (beyond its 3 GHz range)",
+         "n": 233,
+         "mean": -25.3,
+         "rms": 26.51,
+         "max": -34.38
+        },
+        {
+         "key": "flat",
+         "name": "Same city without relief (simulation)",
+         "n": 233,
+         "mean": 16.92,
+         "rms": 22.98,
+         "max": 47.28
+        }
+       ],
+       "terms": {
+        "excess": 35.96,
+        "Lt": 36.05,
+        "Eb": 0,
+        "Es": 42.58,
+        "Eu": 6.26,
+        "Lveg": 0
+       },
+       "jitter": 0.13,
+       "jitter90": 2.63,
+       "pe": null,
+       "relief": {
+        "embankment": {
+         "n": 19,
+         "adds": 6.31,
+         "addsOld": 6.74,
+         "p2108Adds": 0.18,
+         "terrainLarge": 0,
+         "terrainLocal": 6.74,
+         "rasterGap": 1.81,
+         "rasterGapMax": 8.11,
+         "rasterGapOld": 1.38,
+         "rasterGapOldMax": 8.1
+        },
+        "river": {
+         "n": 7,
+         "adds": 19.35,
+         "addsOld": 19.67,
+         "p2108Adds": 0,
+         "terrainLarge": 0,
+         "terrainLocal": 19.67,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "ridge": {
+         "n": 109,
+         "adds": 28.81,
+         "addsOld": 28.81,
+         "p2108Adds": 31.94,
+         "terrainLarge": 31.86,
+         "terrainLocal": 6.16,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "open": {
+         "n": 55,
+         "adds": 0,
+         "addsOld": 0,
+         "p2108Adds": 0.16,
+         "terrainLarge": 0,
+         "terrainLocal": 0,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        }
+       }
+      },
+      "parallel": {
+       "name": "Along a parallel street (no line of sight)",
+       "n": 246,
+       "compare": [
+        {
+         "key": "uma",
+         "name": "3GPP UMa NLoS (median)",
+         "n": 233,
+         "mean": -3.17,
+         "rms": 10.59,
+         "max": -40.2
+        },
+        {
+         "key": "p2108",
+         "name": "P.2108 §3.1 (beyond its 3 GHz range)",
+         "n": 233,
+         "mean": -10.73,
+         "rms": 14.31,
+         "max": -26.19
+        },
+        {
+         "key": "flat",
+         "name": "Same city without relief (simulation)",
+         "n": 233,
+         "mean": 4.7,
+         "rms": 10.21,
+         "max": -29.78
+        }
+       ],
+       "terms": {
+        "excess": 36.75,
+        "Lt": 33.03,
+        "Eb": 5.14,
+        "Es": 40.33,
+        "Eu": 19.96,
+        "Lveg": 0
+       },
+       "jitter": 0.23,
+       "jitter90": 3.13,
+       "pe": null,
+       "relief": {
+        "embankment": {
+         "n": 19,
+         "adds": -1.84,
+         "addsOld": -1.05,
+         "p2108Adds": 0.11,
+         "terrainLarge": 0,
+         "terrainLocal": 6.82,
+         "rasterGap": 0.42,
+         "rasterGapMax": 3.21,
+         "rasterGapOld": -0.37,
+         "rasterGapOldMax": 7.25
+        },
+        "river": {
+         "n": 7,
+         "adds": 5.75,
+         "addsOld": 12.53,
+         "p2108Adds": 0,
+         "terrainLarge": 0,
+         "terrainLocal": 19.7,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "ridge": {
+         "n": 109,
+         "adds": 10.36,
+         "addsOld": 4.59,
+         "p2108Adds": 31.94,
+         "terrainLarge": 31.95,
+         "terrainLocal": 6.06,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        },
+        "open": {
+         "n": 55,
+         "adds": 0,
+         "addsOld": 0,
+         "p2108Adds": 0.04,
+         "terrainLarge": 0,
+         "terrainLocal": 0,
+         "rasterGap": 0,
+         "rasterGapMax": 0,
+         "rasterGapOld": 0,
+         "rasterGapOldMax": 0
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "indoor": {
+   "title": "Into buildings",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "deep": {
+       "name": "Into the 80 m building",
+       "n": 43,
+       "compare": [
+        {
+         "key": "o2i",
+         "name": "3GPP O2I from the façade",
+         "n": 3,
+         "mean": -0.54,
+         "rms": 0.57,
+         "max": -0.77
+        }
+       ],
+       "terms": {
+        "excess": 29.97,
+        "Lt": 0,
+        "Eb": 35.15,
+        "Es": 31.35,
+        "Eu": 29.97,
+        "Lveg": 0
+       },
+       "jitter": 0.46,
+       "jitter90": 22.91,
+       "pe": null
+      },
+      "mid": {
+       "name": "Into the 30 m building",
+       "n": 39,
+       "compare": [
+        {
+         "key": "o2i",
+         "name": "3GPP O2I from the façade",
+         "n": 3,
+         "mean": 1.73,
+         "rms": 1.74,
+         "max": 1.92
+        }
+       ],
+       "terms": {
+        "excess": 28.73,
+        "Lt": 0,
+        "Eb": 34.38,
+        "Es": 29.88,
+        "Eu": 28.73,
+        "Lveg": 0
+       },
+       "jitter": 0.23,
+       "jitter90": 22.55,
+       "pe": null
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "deep": {
+       "name": "Into the 80 m building",
+       "n": 43,
+       "compare": [
+        {
+         "key": "o2i",
+         "name": "3GPP O2I from the façade",
+         "n": 3,
+         "mean": -0.82,
+         "rms": 0.83,
+         "max": -1
+        }
+       ],
+       "terms": {
+        "excess": 31,
+        "Lt": 0,
+        "Eb": 42.16,
+        "Es": 31.54,
+        "Eu": 31,
+        "Lveg": 0
+       },
+       "jitter": 0.09,
+       "jitter90": 0.09,
+       "pe": null
+      },
+      "mid": {
+       "name": "Into the 30 m building",
+       "n": 39,
+       "compare": [
+        {
+         "key": "o2i",
+         "name": "3GPP O2I from the façade",
+         "n": 3,
+         "mean": 1.24,
+         "rms": 1.24,
+         "max": 1.25
+        }
+       ],
+       "terms": {
+        "excess": 29.52,
+        "Lt": 0,
+        "Eb": 40.33,
+        "Es": 30.11,
+        "Eu": 29.52,
+        "Lveg": 0
+       },
+       "jitter": 0.06,
+       "jitter90": 0.16,
+       "pe": null
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "deep": {
+       "name": "Into the 80 m building",
+       "n": 43,
+       "compare": [
+        {
+         "key": "o2i",
+         "name": "3GPP O2I from the façade",
+         "n": 3,
+         "mean": -1,
+         "rms": 1,
+         "max": -1
+        }
+       ],
+       "terms": {
+        "excess": 31.17,
+        "Lt": 0,
+        "Eb": 44.67,
+        "Es": 31.54,
+        "Eu": 31.17,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.02,
+       "pe": null
+      },
+      "mid": {
+       "name": "Into the 30 m building",
+       "n": 39,
+       "compare": [
+        {
+         "key": "o2i",
+         "name": "3GPP O2I from the façade",
+         "n": 3,
+         "mean": 1.24,
+         "rms": 1.24,
+         "max": 1.25
+        }
+       ],
+       "terms": {
+        "excess": 29.8,
+        "Lt": 0,
+        "Eb": 42.8,
+        "Es": 30.11,
+        "Eu": 29.8,
+        "Lveg": 0
+       },
+       "jitter": 0.13,
+       "jitter90": 0.2,
+       "pe": null
+      }
+     }
+    }
+   }
+  },
+  "forest": {
+   "title": "A forest belt",
+   "params": {},
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Through the forest",
+       "n": 279,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 266,
+         "mean": 4.97,
+         "rms": 8.64,
+         "max": -24.24
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 266,
+         "mean": 2.97,
+         "rms": 5.23,
+         "max": 11.88
+        },
+        {
+         "key": "p833",
+         "name": "ITU-R P.833 (receivers in the wood; beyond its 0.9–2.2 GHz data)",
+         "n": 18,
+         "mean": 0.52,
+         "rms": 1.2,
+         "max": 3.11
+        }
+       ],
+       "terms": {
+        "excess": 17.74,
+        "Lt": 3.53,
+        "Eb": 0,
+        "Es": 43.56,
+        "Eu": 0,
+        "Lveg": 14.18
+       },
+       "jitter": 0.13,
+       "jitter90": 0.62,
+       "pe": {
+        "ms": 349,
+        "dz": 0.19391,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Through the forest",
+       "n": 279,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 266,
+         "mean": 7.69,
+         "rms": 12.73,
+         "max": 29.98
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 266,
+         "mean": 3.12,
+         "rms": 6.54,
+         "max": 16.1
+        },
+        {
+         "key": "p833",
+         "name": "ITU-R P.833 (receivers in the wood)",
+         "n": 18,
+         "mean": -0.79,
+         "rms": 1.31,
+         "max": -2.21
+        }
+       ],
+       "terms": {
+        "excess": 21.35,
+        "Lt": 0,
+        "Eb": 0,
+        "Es": 42.87,
+        "Eu": 0,
+        "Lveg": 21.35
+       },
+       "jitter": 0.2,
+       "jitter90": 0.98,
+       "pe": {
+        "ms": 1506,
+        "dz": 0.07004,
+        "dx": 2
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Through the forest",
+       "n": 279,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 266,
+         "mean": 8.66,
+         "rms": 12.98,
+         "max": 35.14
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 266,
+         "mean": 3.7,
+         "rms": 7.03,
+         "max": 18.84
+        },
+        {
+         "key": "p833",
+         "name": "ITU-R P.833 (receivers in the wood; beyond its 0.9–2.2 GHz data)",
+         "n": 18,
+         "mean": -1.88,
+         "rms": 2.37,
+         "max": -3.62
+        }
+       ],
+       "terms": {
+        "excess": 23.28,
+        "Lt": 0,
+        "Eb": 0,
+        "Es": 42.87,
+        "Eu": 0,
+        "Lveg": 23.28
+       },
+       "jitter": 0.21,
+       "jitter90": 1.16,
+       "pe": {
+        "ms": 3201,
+        "dz": 0.03997,
+        "dx": 2
+       }
+      }
+     }
+    }
+   }
+  },
+  "single-building-rot45": {
+   "title": "One building, crossed diagonally",
+   "params": {
+    "rot": 45
+   },
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 192,
+         "mean": -13.4,
+         "rms": 18.4,
+         "max": -90.84
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 192,
+         "mean": -15.5,
+         "rms": 18.94,
+         "max": -74.3
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": -3.12,
+         "rms": 4.01,
+         "max": -9.64
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": 2.19,
+         "rms": 2.7,
+         "max": 5.37
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 3.71,
+         "rms": 4.05,
+         "max": 6.97
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 42 m wide",
+         "n": 168,
+         "mean": 5.8,
+         "rms": 6.32,
+         "max": 8.79
+        }
+       ],
+       "terms": {
+        "excess": 22.31,
+        "Lt": 0,
+        "Eb": 20.68,
+        "Es": 40.18,
+        "Eu": 20.63,
+        "Lveg": 0
+       },
+       "jitter": 0.04,
+       "jitter90": 0.16,
+       "pe": {
+        "ms": 474,
+        "dz": 0.19391,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 421.21,
+        "all": {
+         "n": 168,
+         "mean": 1.14,
+         "rms": 1.16,
+         "max": 2.01
+        },
+        "near": {
+         "n": 15,
+         "mean": 1.44,
+         "rms": 1.52,
+         "max": 2.01
+        },
+        "far": {
+         "n": 153,
+         "mean": 1.12,
+         "rms": 1.12,
+         "max": 1.44
+        }
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 192,
+         "mean": -22.81,
+         "rms": 27.37,
+         "max": -116.35
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 192,
+         "mean": -22.27,
+         "rms": 25.69,
+         "max": -93.28
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": -4.35,
+         "rms": 4.7,
+         "max": -13.12
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": 1.38,
+         "rms": 1.5,
+         "max": -2.54
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 2.52,
+         "rms": 2.65,
+         "max": 2.86
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 42 m wide",
+         "n": 168,
+         "mean": 4.53,
+         "rms": 5.12,
+         "max": 7.54
+        }
+       ],
+       "terms": {
+        "excess": 25.18,
+        "Lt": 0,
+        "Eb": 25.31,
+        "Es": 40.25,
+        "Eu": 25.18,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.08,
+       "pe": {
+        "ms": 2348,
+        "dz": 0.07004,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 421.21,
+        "all": {
+         "n": 168,
+         "mean": 1.86,
+         "rms": 1.93,
+         "max": 4.19
+        },
+        "near": {
+         "n": 15,
+         "mean": 2.8,
+         "rms": 2.87,
+         "max": 4.19
+        },
+        "far": {
+         "n": 153,
+         "mean": 1.77,
+         "rms": 1.82,
+         "max": 2.66
+        }
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 192,
+         "mean": -25.83,
+         "rms": 30.63,
+         "max": -133.55
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 192,
+         "mean": -26.23,
+         "rms": 29.94,
+         "max": -106.46
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": -4.44,
+         "rms": 4.95,
+         "max": -15.54
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": 1.22,
+         "rms": 1.53,
+         "max": -4.32
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 2.43,
+         "rms": 2.7,
+         "max": -4.7
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 42 m wide",
+         "n": 168,
+         "mean": 4.26,
+         "rms": 4.97,
+         "max": 7.59
+        }
+       ],
+       "terms": {
+        "excess": 27.7,
+        "Lt": 0,
+        "Eb": 27.95,
+        "Es": 40.25,
+        "Eu": 27.7,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.05,
+       "pe": {
+        "ms": 5094,
+        "dz": 0.03997,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 421.21,
+        "all": {
+         "n": 168,
+         "mean": 2.01,
+         "rms": 2.11,
+         "max": 4.85
+        },
+        "near": {
+         "n": 15,
+         "mean": 3.17,
+         "rms": 3.22,
+         "max": 4.85
+        },
+        "far": {
+         "n": 153,
+         "mean": 1.9,
+         "rms": 1.97,
+         "max": 2.91
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "single-building-w100": {
+   "title": "One building, 100 m wide",
+   "params": {
+    "W": 100
+   },
+   "bands": {
+    "b28": {
+     "f": 773,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 193,
+         "mean": -3.69,
+         "rms": 12.23,
+         "max": -61.82
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 193,
+         "mean": -4.59,
+         "rms": 10.27,
+         "max": -50.74
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": 7.08,
+         "rms": 7.84,
+         "max": 10.16
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": -4.53,
+         "rms": 9.86,
+         "max": -43.23
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 9.52,
+         "rms": 9.89,
+         "max": 11.98
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 100 m wide",
+         "n": 168,
+         "mean": 9.27,
+         "rms": 10.77,
+         "max": 14.78
+        }
+       ],
+       "terms": {
+        "excess": 32.69,
+        "Lt": 0,
+        "Eb": 32.99,
+        "Es": 40.18,
+        "Eu": 31.88,
+        "Lveg": 0
+       },
+       "jitter": 0.01,
+       "jitter90": 0.08,
+       "pe": {
+        "ms": 469,
+        "dz": 0.19391,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 415,
+        "all": {
+         "n": 168,
+         "mean": -3.52,
+         "rms": 5.85,
+         "max": -25.54
+        },
+        "near": {
+         "n": 14,
+         "mean": -16.63,
+         "rms": 17.07,
+         "max": -25.54
+        },
+        "far": {
+         "n": 154,
+         "mean": -2.33,
+         "rms": 3.29,
+         "max": -11.36
+        }
+       }
+      }
+     }
+    },
+    "b1": {
+     "f": 2140,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 193,
+         "mean": -10.26,
+         "rms": 17.11,
+         "max": -67.55
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 193,
+         "mean": -11.2,
+         "rms": 16.17,
+         "max": -69.66
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": 5.26,
+         "rms": 6.8,
+         "max": -13.1
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": -12.06,
+         "rms": 16.02,
+         "max": -56.49
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 7.7,
+         "rms": 8.5,
+         "max": 9.95
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 100 m wide",
+         "n": 168,
+         "mean": 6.93,
+         "rms": 9.76,
+         "max": -16.23
+        }
+       ],
+       "terms": {
+        "excess": 35.7,
+        "Lt": 0,
+        "Eb": 38.95,
+        "Es": 40.25,
+        "Eu": 35.7,
+        "Lveg": 0
+       },
+       "jitter": 0.01,
+       "jitter90": 0.12,
+       "pe": {
+        "ms": 2417,
+        "dz": 0.07004,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 415,
+        "all": {
+         "n": 168,
+         "mean": -7.82,
+         "rms": 9.8,
+         "max": -33.49
+        },
+        "near": {
+         "n": 14,
+         "mean": -22.68,
+         "rms": 23.15,
+         "max": -33.49
+        },
+        "far": {
+         "n": 154,
+         "mean": -6.47,
+         "rms": 7.48,
+         "max": -17.24
+        }
+       }
+      }
+     }
+    },
+    "n78": {
+     "f": 3750,
+     "lines": {
+      "east": {
+       "name": "Behind the building",
+       "n": 209,
+       "compare": [
+        {
+         "key": "pe",
+         "name": "Exact 2D, reflecting ground",
+         "n": 193,
+         "mean": -14.81,
+         "rms": 20.62,
+         "max": -79.49
+        },
+        {
+         "key": "pe0",
+         "name": "Exact 2D, no ground reflection",
+         "n": 193,
+         "mean": -15.62,
+         "rms": 20.61,
+         "max": -85.44
+        },
+        {
+         "key": "knife",
+         "name": "Ideal knife edge (exact)",
+         "n": 169,
+         "mean": 4.19,
+         "rms": 6.56,
+         "max": -15.53
+        },
+        {
+         "key": "pe3d",
+         "name": "Exact 2D roof + exact 2D sides",
+         "n": 168,
+         "mean": -17.05,
+         "rms": 20.59,
+         "max": -63.57
+        },
+        {
+         "key": "p526s",
+         "name": "P.526 §5.1, thin screen",
+         "n": 168,
+         "mean": 6.64,
+         "rms": 7.92,
+         "max": 10.06
+        },
+        {
+         "key": "screen3d",
+         "name": "Kirchhoff 3D, thin screen 100 m wide",
+         "n": 168,
+         "mean": 5.68,
+         "rms": 9.58,
+         "max": -25.35
+        }
+       ],
+       "terms": {
+        "excess": 37.65,
+        "Lt": 0,
+        "Eb": 41.42,
+        "Es": 40.25,
+        "Eu": 37.65,
+        "Lveg": 0
+       },
+       "jitter": 0.02,
+       "jitter90": 0.13,
+       "pe": {
+        "ms": 5167,
+        "dz": 0.03997,
+        "dx": 1
+       },
+       "diffraction": {
+        "back": 415,
+        "all": {
+         "n": 168,
+         "mean": -11.41,
+         "rms": 13.06,
+         "max": -38.14
+        },
+        "near": {
+         "n": 14,
+         "mean": -26.59,
+         "rms": 27.02,
+         "max": -38.14
+        },
+        "far": {
+         "n": 154,
+         "mean": -10.03,
+         "rms": 10.94,
+         "max": -21.28
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

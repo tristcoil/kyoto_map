@@ -1,4 +1,32 @@
+# dependencies and build output
 node_modules
 dist
+
+# large local data / build caches (105 GB+) and screenshots
 .cache
 shots
+
+# scratch and backup files
+*.tmp.*
+_tmp_*
+*.log
+*.bak
+
+# python
+__pycache__/
+*.pyc
+
+# secrets and local config
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# generated model data (rebuild with the data scripts, see README "Run")
+public/data/
