@@ -117,8 +117,16 @@ function jData() {
   return `<p>The masts of all of Japan were rebuilt this way once (scripts/japan/cells.mjs)${month ? `, from OpenCelliD's snapshot of ${month}` : ''}.${win ? ` That snapshot holds only the cells reported between ${win[0]} and ${win[1]}: a mast nobody reported in that window is missing.` : ''} ${cells && A ? (cells.sites.length ? `This area holds ${n(cells.sites.length)} masts with ${n(cells.sectors.length)} antennas: those of its map and of a ${kmv(A.margin)} km margin around it, whose antennas reach into the map.` : `This area holds no masts: the snapshot has no cells in its map or its ${kmv(A.margin)} km margin.`) : 'The area\'s masts load with it.'}</p>`;
 }
 const jBuildCaption = () => 'How the inputs are built. The masts were rebuilt once, for all of Japan (scripts/japan/cells.mjs); the terrain, the buildings, the tree crowns and the floor area are rasterised in your browser, in a background worker, when the area is built; the GPU computes everything else.';
+// the drawn ground: true when it is the smooth surface (Terrain: Smooth), not the steps. Kyoto: the world's own
+// Terrain (ctx.cov.terrain); the Japan mode's cov.terrain is the simulation area's, so the mode publishes its
+// style on the root element (src/japan/app.js setTerrain)
+const drawnSmooth = () => (J ? document.documentElement.dataset.terrain === 'smooth' : !!ctx.cov?.terrain?.smooth);
+// where the switch is, and the sentence that points to it from the steps
+const switchAt = () => (J ? 'the Terrain control in the side card' : 'Settings → Terrain');
+const toSmooth = () => `<p>To see the data without the steps, switch ${switchAt()} to Smooth (or press G). The same ground is then drawn as one continuous surface, still stretched 1.6×; buildings, trees and masts stand on it.</p>`;
 // the ground: what is drawn and what the simulation reads
 function jGround() {
+  const sm = drawnSmooth();
   const { st, n, pixel, node } = J;
   const px = pixel ? `${jm(pixel)} here` : '≈7.8 m at 35° N';
   const are = (k) => (k === 1 ? 'is' : 'are');
@@ -136,9 +144,12 @@ function jGround() {
         <li><b>The ground on screen</b> is built from the Japan tiles' own grid: 129 × 129 heights per zoom-14 tile (${node ? `${jm(node)} apart here` : '≈15.6 m apart at 35° N'}), smoothed over ≈22 m, stored to 0.1 m.</li>
         <li><b>The simulation</b> reads GSI's elevation tiles of the same data as they are (dem_png, zoom 14: pixels of ${px}, heights to 0.01 m), stitched into one grid${tiles}. ${gpu}</li>
       </ul>
-      <p><b>The steps are made by the model.</b> The drawing cuts the smooth surface every 10 m of height, like an architect's site model made of stacked card; farther from the view, where it draws coarser tiles, every 20, 40, 80 m and more. Each step becomes a flat board, each cut a vertical wall, and every height is stretched 1.6× so the hills read clearly. A steep slope crosses many cuts in a short distance and turns into a dense staircase: at 30° the 10 m walls are 17 m apart, at 45° 10 m. On the flat a board can be hundreds of metres wide.</p>
-      ${fig('mt-f-ground', `A west–east section through ${J.groundName}: the smooth elevation the simulation reads, and the 10 m steps cut from it as the view draws them near it, here in true metres. On screen the steps are also stretched 1.6×, and cut from the tiles' own grid, smoothed over ≈22 m, so a wall can stand a little to the side of where it is here. Hover to read the heights.`)}
-      <p><b>What the steps change.</b> Only the picture. Near the view a board stands for the top of its 10 m step, so on screen the ground is up to 10 m higher than it really is (16 m once stretched); farther away a board lies 10 m above the lower edge of its coarser step, so the ground there can also be drawn lower than it is. Buildings, trees, masts and labels stand on the board under them. No loss, height or distance in the simulation is computed from the boards: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the elevation the simulation reads.</p>`;
+      ${sm ? `<p><b>Two ways to draw it.</b> With Terrain on Smooth, as now, the tiles' own grid is drawn as one continuous surface, exact at its points and linear between them, with every height stretched 1.6× so the hills read clearly. Farther from the view the tiles are coarser and re-smoothed, so distant peaks come out a little lower than they are. With Terrain on Steps, the drawing instead cuts the same surface every 10 m of height near the view (every 20, 40, 80 m and more farther away), like an architect's site model made of stacked card: each step becomes a flat board and each cut a vertical wall.</p>`
+    : `<p><b>The steps are made by the model.</b> The drawing cuts the smooth surface every 10 m of height, like an architect's site model made of stacked card; farther from the view, where it draws coarser tiles, every 20, 40, 80 m and more. Each step becomes a flat board, each cut a vertical wall, and every height is stretched 1.6× so the hills read clearly. A steep slope crosses many cuts in a short distance and turns into a dense staircase: at 30° the 10 m walls are 17 m apart, at 45° 10 m. On the flat a board can be hundreds of metres wide.</p>`}
+      ${fig('mt-f-ground', sm ? `A west–east section through ${J.groundName}: the smooth elevation the simulation reads, and the 10 m steps that Terrain: Steps would draw near the view, here in true metres. In this smooth view the ground on screen is the tiles' own grid, smoothed over ≈22 m, so it follows the data line to within a few metres. Hover to read the heights.` : `A west–east section through ${J.groundName}: the smooth elevation the simulation reads, and the 10 m steps cut from it as the view draws them near it, here in true metres. On screen the steps are also stretched 1.6×, and cut from the tiles' own grid, smoothed over ≈22 m, so a wall can stand a little to the side of where it is here. Hover to read the heights.`)}
+      ${sm ? `<p><b>What the drawing changes.</b> Only the picture. In this smooth view the ground on screen is the tiles' grid itself, and buildings, trees, masts and labels stand on it. In the steps view, near the view a board is drawn up to 10 m above the ground, and farther away it can lie below it. No loss, height or distance in the simulation is computed from the drawn ground in either view: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the elevation the simulation reads.</p>`
+    : `<p><b>What the steps change.</b> Only the picture. Near the view a board stands for the top of its 10 m step, so on screen the ground is up to 10 m higher than it really is (16 m once stretched); farther away a board lies 10 m above the lower edge of its coarser step, so the ground there can also be drawn lower than it is. Buildings, trees, masts and labels stand on the board under them. No loss, height or distance in the simulation is computed from the boards: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the elevation the simulation reads.</p>
+      ${toSmooth()}`}`;
 }
 // buildings and streets: what the surface holds
 // the surface stores heights in 8 bits of QB = 0.6 m (src/rf/engine.js rasterRect): 153 m at most. The area's
@@ -244,16 +255,22 @@ function article() {
     </section>
 
     <section id="mt-ground">
-      <h2>The ground: drawn in steps, computed smooth</h2>
-      <p class="mt-lede">The steps on the hills are a drawing, not the data. They are not real terraces either.</p>
+      ${drawnSmooth() ? `<h2>The ground: drawn as the data, computed smooth</h2>
+      <p class="mt-lede">The hills are drawn without steps right now (${switchAt()}: Smooth). The steps of the other setting are a drawing, not the data, and not real terraces either.</p>`
+    : `<h2>The ground: drawn in steps, computed smooth</h2>
+      <p class="mt-lede">The steps on the hills are a drawing, not the data. They are not real terraces either.</p>`}
       ${J ? jGround() : `<p><b>The data is smooth.</b> The elevation comes from 国土地理院 (GSI), the national survey: a continuous height for every point, stored to 0.1 m. There are two grids:</p>
       <ul>
         <li><b>The ground on screen</b> is built from the 10 m survey (DEM10B), resampled to a 20 m grid and smoothed over ≈22 m.</li>
         <li><b>The simulation</b> reads the 5 m laser survey (DEM5A) as it is. On the GPU those heights are half floats, which cut the last bits off toward zero: a height reads up to 0.25 m low below 512 m and up to 0.5 m low from 512 to 1,024 m (the map's highest point is 520 m).</li>
       </ul>
-      <p><b>The steps are made by the model.</b> The drawing cuts the smooth surface every 10 m of height, like an architect's site model made of stacked card. Each 10 m step becomes a flat board, each cut a vertical wall, and every height is stretched 1.6× so the hills read clearly. A steep slope crosses many cuts in a short distance and turns into a dense staircase: at 30° the walls are 17 m apart, at 45° 10 m. On the flat city a board can be hundreds of metres wide.</p>
+      ${drawnSmooth() ? `<p><b>Two ways to draw it.</b> With Terrain on Smooth, as now, the 20 m grid is drawn as one continuous surface, exact at its points and linear between them, with every height stretched 1.6× so the hills read clearly. With Terrain on Steps, the drawing instead cuts the same surface every 10 m of height, like an architect's site model made of stacked card: each step becomes a flat board and each cut a vertical wall, and a steep slope turns into a dense staircase (at 30° the walls are 17 m apart, at 45° 10 m).</p>
+      ${fig('mt-f-ground', 'A west–east section through Daimonji-yama (the 大). The ground drawn on screen (the 20 m grid), the 5 m laser survey the simulation reads (once it has loaded), and the steps that Terrain: Steps would draw, here in true metres. On screen the heights are also stretched 1.6×. Hover to read the heights.')}
+      <p><b>What the drawing changes.</b> Only the picture. In this smooth view the ground on screen is the 20 m grid itself, and buildings, trees, masts and labels stand on it. In the steps view a board stands for the top of its 10 m step, so the ground there is drawn up to 10 m higher than it is (16 m once stretched). No loss, height or distance in the simulation is computed from the drawn ground in either view: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the survey.</p>`
+    : `<p><b>The steps are made by the model.</b> The drawing cuts the smooth surface every 10 m of height, like an architect's site model made of stacked card. Each 10 m step becomes a flat board, each cut a vertical wall, and every height is stretched 1.6× so the hills read clearly. A steep slope crosses many cuts in a short distance and turns into a dense staircase: at 30° the walls are 17 m apart, at 45° 10 m. On the flat city a board can be hundreds of metres wide.</p>
       ${fig('mt-f-ground', 'A west–east section through Daimonji-yama (the 大). The elevation data the drawing is cut from, the 5 m laser survey the simulation reads (once it has loaded), and the steps drawn on screen, here in true metres. On screen the steps are also stretched 1.6×. Hover to read the heights.')}
-      <p><b>What the steps change.</b> Only the picture. A board stands for the top of its 10 m step, so on screen the ground is up to 10 m higher than it really is (16 m once stretched). Buildings, trees, masts and labels stand on the board under them. No loss, height or distance in the simulation is computed from the boards: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the survey.</p>`}
+      <p><b>What the steps change.</b> Only the picture. A board stands for the top of its 10 m step, so on screen the ground is up to 10 m higher than it really is (16 m once stretched). Buildings, trees, masts and labels stand on the board under them. No loss, height or distance in the simulation is computed from the boards: the path profiles, the antenna heights above ground and the "m above sea level" in the figures below all come from the survey.</p>
+      ${toSmooth()}`}`}
     </section>
 
     <section id="mt-antennas">
@@ -844,6 +861,21 @@ function drawGround(box) {
     drawn.push([s, T.level(T.band(h) + 1)]);
     survey?.push([s, ctx.cov.demAt(x, at.z)]);
   }
+  // in the smooth view the drawn ground is the grid itself, on the mesh's triangles (meshHeightAt), and the
+  // steps are the other setting
+  if (T.smooth) {
+    const flat = data.map(([s]) => [s, T.meshHeightAt(x0 + s, at.z)]);
+    const series = [{ name: 'Drawn (smooth)', slot: 2, pts: flat }, { name: 'Steps (if set)', slot: 3, pts: drawn }];
+    if (survey) series.push({ name: 'Survey (5 m)', slot: 1, pts: survey });
+    lineChart(box, series, {
+      w: 720, h: 260, xLabel: 'm, west to east', yLabel: 'm above sea level',
+      readout: (s) => {
+        const i = Math.max(0, Math.min(n - 1, Math.round((s / (x1 - x0)) * (n - 1))));
+        return `<b>${Math.round(s)} m</b><br>drawn: ${f1(flat[i][1])} m<br>steps: ${Math.round(drawn[i][1])} m${survey ? `<br>survey: ${f1(survey[i][1])} m` : ''}`;
+      },
+    });
+    return;
+  }
   const series = [{ name: 'Drawn (steps)', slot: 3, pts: drawn }, { name: 'Data', slot: 2, pts: data }];
   if (survey) series.push({ name: 'Survey (5 m)', slot: 1, pts: survey });
   lineChart(box, series, {
@@ -866,11 +898,13 @@ function drawGroundArea(box, T, at) {
     data.push([s, h]);
     drawn.push([s, T.level(T.band(h) + 1)]);
   }
-  lineChart(box, [{ name: 'Drawn (steps)', slot: 3, pts: drawn }, { name: label, slot: 1, pts: data }], {
+  // in the smooth view the steps are the other setting, not what is drawn
+  const sm = drawnSmooth();
+  lineChart(box, [{ name: sm ? 'Steps (if set)' : 'Drawn (steps)', slot: 3, pts: drawn }, { name: label, slot: 1, pts: data }], {
     w: 720, h: 260, xLabel: 'm, west to east', yLabel: 'm above sea level',
     readout: (s) => {
       const i = Math.max(0, Math.min(n - 1, Math.round((s / (x1 - x0)) * (n - 1))));
-      return `<b>${Math.round(s)} m</b><br>drawn: ${Math.round(drawn[i][1])} m<br>data: ${f1(data[i][1])} m`;
+      return `<b>${Math.round(s)} m</b><br>${sm ? 'steps' : 'drawn'}: ${Math.round(drawn[i][1])} m<br>data: ${f1(data[i][1])} m`;
     },
   });
 }

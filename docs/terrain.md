@@ -131,7 +131,10 @@ The US mode runs no radio simulation.
   simulation reads (labelled *Data (DEM10B)*) and the 10 m steps cut from it, with heights you can read on hover.
 - **Smooth view:** the notes change with it. Kyoto's credits line reads *"Hills drawn as the smooth elevation data,
   height ×1.6"*, and the Japan/US side card reads *"Hills drawn as the smooth elevation data, height ×1.6."*. Both
-  About panels then describe the smooth surface and point back to the steps.
+  About panels then describe the smooth surface and point back to the steps. The **The ground** section of *How
+  the simulation works* follows too, in Kyoto and Japan. With steps it ends by pointing to the switch. With smooth
+  its heading, text and figure describe the smooth ground, and the steps appear in the figure as the other setting
+  (*Steps (if set)*). The Japan mode publishes its style for this as `data-terrain` on the root element.
 
 ## 7. Other drawing choices
 

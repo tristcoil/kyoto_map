@@ -30,6 +30,7 @@ export async function start({ at = null, country: cid = 'japan' } = {}) {
   const TERRAIN_NOTE = { steps: 'Hills drawn in steps, height ×1.6. The elevation data is smooth.', smooth: 'Hills drawn as the smooth elevation data, height ×1.6.' };
   const isTerrain = (s) => s === 'steps' || s === 'smooth';
   let terrainStyle = [new URLSearchParams(location.search).get('terrain'), (() => { try { return JSON.parse(localStorage.getItem('kyoto.terrain')); } catch { return null; } })()].find(isTerrain) || 'steps';
+  document.documentElement.dataset.terrain = terrainStyle; // read by the explainer's ground section (src/ui/method.js)
   const root = document.createElement('div');
   root.id = 'japan';
   root.dataset.country = C.id;
@@ -133,6 +134,7 @@ export async function start({ at = null, country: cid = 'japan' } = {}) {
   const setTerrain = (s) => {
     if (!isTerrain(s)) return;
     terrainStyle = s;
+    document.documentElement.dataset.terrain = s;
     for (const b of terrainBtns) b.setAttribute('aria-pressed', String(b.dataset.terrain === s));
     $('.jp-note-ter').textContent = TERRAIN_NOTE[s];
     about.querySelector('.jp-about-ter').innerHTML = terrainAbout(s);
