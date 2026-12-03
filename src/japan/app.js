@@ -91,16 +91,25 @@ export async function start({ at = null, country: cid = 'japan' } = {}) {
   // ---------------------------------------------------------------- about: how the ground is drawn
   // (the side card's note says how the hills are drawn, in steps or smooth; 'Why?' opens this)
   const about = $('.jp-about');
-  about.innerHTML = `
-    <div class="jp-about-head"><h2>About this model</h2><button class="lab-btn lab-ghost jp-about-x" aria-label="Close" title="Close (Esc)">${ICON.close}</button></div>
-    <div class="jp-about-body lab-prose">
-      <p>${esc(C.title)} as a white site model: the ground with roads, water, rail, forest and fields drawn on it, white buildings, trees, place names. It is streamed from offline data built once from open sources (credits at the bottom right). Keys: <b>M</b> map, <b>N</b> night, <b>G</b> terrain steps or smooth, <b>/</b> search, <b>?</b> this panel${CELLS ? ', <b>C</b> mobile network' : ''}.</p>
+  // the terrain section follows the Terrain switch (setTerrain re-renders it)
+  const farPeaks = C.id === 'japan' ? " (Fuji's top by about 90 m on the coarsest level)" : '';
+  const terrainAbout = (style) => style === 'smooth' ? `
+      <h3>How the hills are drawn</h3>
+      <p>The hills are drawn as one continuous surface: the elevation data itself, with every height stretched 1.6× so the relief reads clearly. There are no steps in this view.</p>
+      <p><b>The data.</b> ${esc(C.elevation)} It gives a continuous height for every point. ${smoothing} The height shown next to the coordinates (bottom right) is read from that surface.</p>
+      <p><b>Detail.</b> That grid is drawn near the view. Farther away it is coarser and re-smoothed, so distant peaks come out a little lower than the real ones${farPeaks}. Buildings, trees and names stand on the surface.</p>
+      <p>The Terrain switch in the side card (or <b>G</b>) shows the steps instead: the same data cut into flat boards every 10 m near the view, like an architect's site model made of stacked card. The steps are a drawing style; they are not in the data.</p>` : `
       <h3>The steps on the hills are a drawing, not the data</h3>
       <p>The terraces you see on the hills are not real terraces, and they are not in the elevation data. The model draws the ground the way an architect's site model is made: cut into flat layers like stacked card, with every height stretched 1.6× so the relief reads clearly.</p>
       <p><b>The data is smooth.</b> ${esc(C.elevation)} It gives a continuous height for every point. ${smoothing} The height shown next to the coordinates (bottom right) is read from that smooth surface.</p>
       <p><b>The steps are made here.</b> The smooth surface is cut at fixed heights above sea level: every 10 m near the view, and coarser farther away (20, 40, 80, 160 m and more) to keep the drawing light. Each step becomes a flat board and each cut a vertical wall. A steep slope crosses many cuts in a short distance, so it turns into a dense staircase. On a plain a board can be hundreds of metres wide.</p>
       <p><b>What the steps change.</b> Only the picture. Near the view a board is drawn up to 10 m above the real ground. Far away, where the steps are coarse, mountains are drawn lower than they are, by up to one step. Buildings, trees and names stand on the board under them. Nothing in this mode is measured from the steps.</p>
-      <p>The Terrain switch in the side card (or <b>G</b>) draws the same data without the steps: one continuous surface, still stretched 1.6×. Far away the grid is coarser and re-smoothed, so distant peaks come out a little lower than the real ones${C.id === 'japan' ? " (Fuji's top by about 90 m on the coarsest level)" : ''}.</p>
+      <p>The Terrain switch in the side card (or <b>G</b>) draws the same data without the steps: one continuous surface, still stretched 1.6×. Far away the grid is coarser and re-smoothed, so distant peaks come out a little lower than the real ones${farPeaks}.</p>`;
+  about.innerHTML = `
+    <div class="jp-about-head"><h2>About this model</h2><button class="lab-btn lab-ghost jp-about-x" aria-label="Close" title="Close (Esc)">${ICON.close}</button></div>
+    <div class="jp-about-body lab-prose">
+      <p>${esc(C.title)} as a white site model: the ground with roads, water, rail, forest and fields drawn on it, white buildings, trees, place names. It is streamed from offline data built once from open sources (credits at the bottom right). Keys: <b>M</b> map, <b>N</b> night, <b>G</b> terrain steps or smooth, <b>/</b> search, <b>?</b> this panel${CELLS ? ', <b>C</b> mobile network' : ''}.</p>
+      <div class="jp-about-ter">${terrainAbout(terrainStyle)}</div>
       ${CELLS ? networkAbout() : ''}
       <p class="lab-muted">More detail: docs/terrain.md in the project.</p>
     </div>`;
@@ -126,6 +135,7 @@ export async function start({ at = null, country: cid = 'japan' } = {}) {
     terrainStyle = s;
     for (const b of terrainBtns) b.setAttribute('aria-pressed', String(b.dataset.terrain === s));
     $('.jp-note-ter').textContent = TERRAIN_NOTE[s];
+    about.querySelector('.jp-about-ter').innerHTML = terrainAbout(s);
     world.setStyle(s === 'smooth');
     try { localStorage.setItem('kyoto.terrain', JSON.stringify(s)); } catch { /* unavailable */ }
     // a ?terrain= in the address follows the switch (the address is what a reload comes back to)

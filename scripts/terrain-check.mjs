@@ -239,8 +239,11 @@ async function kyoto() {
     rayChecks(`kyoto ${name}`, rays, smooth);
     const h = await page.evaluate(kyHash);
     hashes.push([name, smooth, h]);
+    const gpu0 = await page.evaluate(() => window.__kyoto.view.post.timer.samples);
     const ft = await frameStats(page, 3000);
-    const gpuMs = await page.evaluate(() => { const T = window.__kyoto.view.post.timer; return T.available ? { total: T.total, ...T.ms } : null; });
+    // (only when results came in during the window: ANGLE often reports the queries disjoint, and the timer then keeps
+    // an old value, once from another state)
+    const gpuMs = await page.evaluate((s0) => { const T = window.__kyoto.view.post.timer; return T.available && T.samples > s0 ? { total: T.total, ...T.ms } : null; }, gpu0);
     // main-thread ms per frame over the same 3 s (the app's trace): steadier than frame intervals on a shared GPU
     const main = await page.evaluate(() => { const now = performance.now(), a = (window.__kyoto.trace || []).filter((e) => e.t > now - 3000).map((e) => e.camera + e.trains + e.lod + e.labels + e.draw).sort((p, q) => p - q); return a.length ? { n: a.length, p50: a[a.length >> 1], p95: a[Math.floor(a.length * 0.95)] } : null; });
     ft.main = main;

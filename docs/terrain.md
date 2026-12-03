@@ -5,7 +5,8 @@ are not real terraces. The data is a smooth, continuous surface. The renderer cu
 architect's site model made of stacked card, and stretches every height 1.6×. The radio simulations (Kyoto and
 Japan) never use the steps.
 
-This applies to every mode that draws terrain: Kyoto, Japan and the United States.
+This applies to every mode that draws terrain: Kyoto, Japan and the United States. In every mode, a **Terrain:
+Steps | Smooth** switch (key **G**) draws the same data without the steps, as one continuous surface (section 4).
 
 ## 1. The data is smooth
 
@@ -62,7 +63,8 @@ metres wide.
 | Japan / US, coarser levels (step s) | −(s − 10) to +10 m: far mountains are drawn lower than they are, by up to one step |
 
 On screen these figures are multiplied by 1.6. Buildings, trees, labels and cell-site markers stand on the board
-under them (`surfaceY`, `footprintY`), so they share the board's offset.
+under them (`surfaceY`, `footprintY`), so they share the board's offset. In the smooth view (section 4) the drawn
+ground is the smoothed data itself.
 
 Smoothing (σ ≈ 22 m) also rounds off the sharpest ridges and gullies before the cut. The radio simulations do not
 see that rounding either: Kyoto's reads the unsmoothed 5 m survey, the Japan mode's the unsmoothed DEM10B pixels
@@ -70,12 +72,42 @@ see that rounding either: Kyoto's reads the unsmoothed 5 m survey, the Japan mod
 tiles have their PNG, the simulation's elevation and the 3D tiles' smoothed grid differ by a median 0.05 m, 90%
 within 0.23 m, at most 2.1 m: DEM10B is interpolated from 1:25,000 contours and is already smooth at this scale.
 
-## 4. What uses which heights
+## 4. The smooth view (Terrain switch)
+
+The switch draws the ground as a height field instead of boards. It changes nothing in the data or in the radio
+simulations.
+
+- **Where:** in Kyoto, *Settings → Terrain: Steps | Smooth*. In Japan and the US, the *Terrain* control in the
+  side card. **G** toggles it in every mode. The choice is saved in `localStorage` as `kyoto.terrain` and shared by
+  all modes; `?terrain=steps|smooth` in the address overrides it and follows the switch.
+- **What is drawn:** the same grid the steps are cut from (Kyoto: 20 m, smoothed σ ≈ 22 m; tiles: ≈15.7 m,
+  smoothed the same). There is one vertex per grid point and two triangles per cell, split on the same diagonal as
+  the terrace mesher, with smooth normals. Heights are stretched 1.6× as in the steps: Kyoto (h − hBase) · 1.6,
+  tiles max(h, 0) · 1.6 (the sea stays at 0). The code is in `src/world/smoothterrain.js` and the smooth branch of
+  `Terrain` (`smooth`, `smoothY`, `smoothSurfaceY`). The material's `uSmooth` uniform turns off the card-wall tint
+  that steep faces get in the steps.
+- **How close to the data:** exact at the grid points, linear across each triangle in between. Far away the tiles
+  are a coarser, re-smoothed grid, so distant peaks come out lower: Fuji's top by about 90 m on the coarsest level.
+- **What moves with it:** everything that stands on the ground is placed on the active surface. That covers
+  buildings (on the exact lowest point under their footprint), trees, temples, landmarks, bridges, lanterns, rails
+  and stations, labels, and the cell-site markers, radio path and drive test. Kyoto's re-placement is in
+  `src/app/restyle.js`. In Japan and the US, the shown tiles are rebuilt in the workers, nearest first. The old
+  tiles stay drawn until their replacements arrive, so no ground goes missing (`JapanWorld.setStyle`).
+- **Cost:** in Kyoto the first switch in a session freezes the page for about 1.3–1.5 s while it builds the other
+  style. After that, both styles stay in GPU memory (ground about 55 MB stepped and 21 MB smooth), and a switch
+  takes about 0.2–0.4 s. The smooth ground has fewer triangles than the steps in Kyoto: 0.89 M against 1.43 M.
+- **Check:** `node scripts/terrain-check.mjs` (dev server on :5181). In both styles it checks:
+  - that everything stands on the drawn ground;
+  - that a steps → smooth → steps round trip comes back exactly;
+  - that there are no cracks between tiles;
+  - frame times and console errors.
+
+## 5. What uses which heights
 
 | What | Heights it uses |
 | --- | --- |
-| Terrain mesh (boards and walls) | the bands, i.e. the steps |
-| Buildings, trees, labels, cell-site markers on screen; the radio path drawn in 3D; the outline of the Japan simulation area | the board under them (`Terrain.surfaceY`, `footprintY`; in Japan `world.surfaceAt`, read again as finer tiles stream in) |
+| Terrain mesh | the bands, i.e. the steps; in the smooth view the smoothed data itself |
+| Buildings, trees, labels, cell-site markers on screen; the radio path drawn in 3D; the outline of the Japan simulation area | the drawn ground under them: the board, or the smooth surface in the smooth view (`Terrain.surfaceY`, `footprintY`; in Japan `world.surfaceAt`, read again as finer tiles stream in) |
 | Kyoto radio simulation: path profiles, diffraction, antenna height above ground, the GPU coverage grid | the 5 m survey, read directly (`Coverage.demAt`, the `demTex` texture in `src/rf/engine.js`). If that file is missing it falls back to the smooth 20 m grid (`Terrain.H`). Never the boards |
 | Japan radio simulation: the same quantities, with the same engine | the area's DEM10B raster (row above), built per simulation area in `src/japan/rf/worker.js` and read through `Coverage.demAt` and `demTex` as in Kyoto; `AreaTerrain.heightAt` (`src/japan/rf/area.js`) gives the same bilinear values to the explainer. Never the boards |
 | Profile charts and "m above sea level" in *How the simulation works* | what that mode's simulation reads: the 5 m survey (Kyoto), the area's DEM10B raster (Japan) |
@@ -83,7 +115,7 @@ within 0.23 m, at most 2.1 m: DEM10B is interpolated from 1:25,000 contours and 
 
 The US mode runs no radio simulation.
 
-## 5. Where the app says this
+## 6. Where the app says this
 
 - **Kyoto:** the credits line at the bottom right starts with *"Hills drawn in 10 m steps, height ×1.6 · the data
   is smooth"*. Clicking it opens *About this model* at the section *"The steps on the hills are a drawing, not the
@@ -97,8 +129,11 @@ The US mode runs no radio simulation.
   (the DEM10B pixels, the fallback grid, buildings at their true heights). *How the simulation works* has the
   section **The ground** with a west–east section through the area's highest point: the elevation the
   simulation reads (labelled *Data (DEM10B)*) and the 10 m steps cut from it, with heights you can read on hover.
+- **Smooth view:** the notes change with it. Kyoto's credits line reads *"Hills drawn as the smooth elevation data,
+  height ×1.6"*, and the Japan/US side card reads *"Hills drawn as the smooth elevation data, height ×1.6."*. Both
+  About panels then describe the smooth surface and point back to the steps.
 
-## 6. Other drawing choices
+## 7. Other drawing choices
 
 - Buildings are drawn **1.3× taller** than their heights (`SETTINGS.heightScale`, `HEIGHT_SCALE` in
   `src/japan/worker.js`), so they still read next to the stretched hills. The simulations use the true heights
@@ -107,7 +142,7 @@ The US mode runs no radio simulation.
 - Hills are exaggerated and buildings are scaled by different factors. On screen, a building's height compared
   with a hill's is therefore not to scale.
 
-## 7. Changing it
+## 8. Changing it
 
 The step and the stretch are settings, not data:
 
@@ -115,5 +150,4 @@ The step and the stretch are settings, not data:
 - Japan / US: `BAND` in `src/japan/tiles.js`, `FINE_STEP` and `EXAG` in `src/japan/terrain.js`. The bands are
   nested so that tiles of different levels line up; keep every coarse boundary a multiple of the finer one.
 
-A smooth ground (a plain height-field mesh from the same grid) would be a different mesher, not a different
-setting. It could be offered as an option next to the terraces.
+The smooth view (section 4) uses the same `exag`, so both styles always share one vertical scale.
